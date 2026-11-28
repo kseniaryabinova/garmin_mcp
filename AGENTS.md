@@ -12,6 +12,8 @@ Personal fork of [Taxuspt/garmin_mcp](https://github.com/Taxuspt/garmin_mcp) (re
 
 **Status:** Phase 0 - local spike (stdio MCP on the laptop, no hosting). Later phases: Docker + HTTP, auth, hosting, claude.ai custom connector.
 
+**Plans & progress:** `claude_plans/` (master plan, per-phase plans with progress logs, findings, reviews). Start of a session: read the master plan + current phase doc. End of a session: update the phase progress log and this Status line, then commit. See `claude_plans/README.md`.
+
 **How it is run here:** project-scoped `.mcp.json` starts `uv run garmin-mcp` with `GARMIN_TOOL_PROFILE=workouts` plus `GARMIN_ENABLED_TOOLS=push_workout_to_device` (27 workout/calendar tools instead of 155).
 
 ### Safety rules (all agents)

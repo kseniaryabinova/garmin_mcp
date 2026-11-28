@@ -1,0 +1,90 @@
+# Phase 0 — Local spike (detailed plan)
+
+Part of the master plan: `claude_plans/implementation-plan.md`.
+**Goal:** prove that "describe a workout in Claude → it appears on the Forerunner" works, on your laptop only (stdio MCP, no server, no hosting).
+**Effort:** ~1–2 evenings.
+**Repo:** `/Users/ksenia/progas/claude_mcp`, branch `phase-0`.
+
+## Progress log
+- **2026-11-27** — Claude did 0.2 (minus the GitHub fork), 0.3 and the `.mcp.json` part of 0.6. Commit `d737d6d` (was `7a53de9` before the author fix) on `phase-0`. Baseline: 1273 unit + integration tests pass (run in Claude's Linux sandbox, not yet on the Mac). Verified the server starts with the configured profile and lists 27 tools.
+- **2026-11-27** — Ksenia installed `uv` and Node.js.
+- **2026-11-28** — Practice review done (`claude_plans/review-2026-11-28.md`). Plans moved from claude.ai project docs into `claude_plans/` in the repo; findings will go here too (not `docs/`, which upstream gitignores). Chat/session routine added to the project instructions and `claude_plans/README.md`. Same day: repo-local git identity set and the Phase 0 commit re-authored (`7a53de9` → `d737d6d`). Next: fork on GitHub and push, `uv sync` + tests on the Mac.
+
+## What the repo already gives us (checked 2026-11-27)
+- Workout builder tools in `src/garmin_mcp/workout_builders.py`: `create_run_workout`, `create_run_interval_workout`, `create_walk_run_workout`, `create_z2_walk_workout`, `create_strength_workout`, `schedule_week`.
+- Lower-level tools in `workouts.py` / `devices.py`: `upload_workout` (raw Garmin JSON), `schedule_workout`, `delete_workout` (two-step confirm), `push_workout_to_device`.
+- **Builders are time + heart-rate based only.** No distance steps, no pace targets. "8 km easy at 6:00/km" has to go through raw `upload_workout`. The `create_run_workout` warm-up/cool-down are *walks*.
+- **Strength:** exercise names are kept only if they match Garmin's exercise keys (`Exercises.json`); other names are accepted but stored empty (text survives in the step description). `category` must be a valid Garmin category or omitted.
+- `GARMIN_TOOL_PROFILE=workouts` limits the server to 26 workout/calendar tools (default is 155). **It does not include `push_workout_to_device`** — added via `GARMIN_ENABLED_TOOLS=push_workout_to_device` → 27 tools.
+- Upstream `.gitignore` ignores `.mcp.json` (removed in the fork) and `docs/*` (that's why plans and findings live in `claude_plans/`).
+- Upstream `CLAUDE.md` has stale numbers (says 224 integration tests; there are 1273 unit + integration tests).
+
+## Steps
+
+### 0.1 Prerequisites (laptop)
+- [ ] git, GitHub account
+- [x] `uv` (brings Python 3.12)
+- [x] Node.js (for MCP Inspector via `npx`)
+- [ ] Claude Code CLI
+
+### 0.2 Fork & build
+- [x] Cloned upstream into the repo folder; remote renamed to `upstream`; branch `phase-0`.
+- [x] Set git identity (repo-local, 2026-11-28) and reset the author of the Phase 0 commit. ~~You: set git identity (`git config user.name/user.email`), then fix the author of the Phase 0 commits (`git rebase --exec 'git commit --amend --reset-author --no-edit' upstream/main` or amend if it's one commit).~~
+- [ ] **You:** fork `Taxuspt/garmin_mcp` on GitHub, then `git remote add origin git@github.com:<you>/garmin_mcp.git` and `git push -u origin phase-0`.
+- [ ] **You:** `uv sync` on the Mac (creates `.venv`; Claude ran the tests in a separate Linux sandbox environment, so there is no `.venv` in the folder yet).
+- [ ] `uv run pytest tests/unit tests/integration` **on the Mac** (1273 passed in Claude's sandbox on 2026-11-27).
+
+### 0.3 `AGENTS.md` convention
+- [x] `git mv CLAUDE.md AGENTS.md`
+- [x] New `CLAUDE.md` containing `@AGENTS.md` + a comment for Claude-only notes.
+- [x] "This fork" section at the top of `AGENTS.md`: purpose, status, how it's run, safety rules, known limits.
+- [x] Committed on `phase-0` (`d737d6d`, was `7a53de9` before the author fix).
+- Trade-off: upstream edits to `CLAUDE.md` won't merge automatically into `AGENTS.md`; port them by hand when syncing upstream.
+- [ ] **Agentic practice:** ask Claude Code (in plan mode) to review `AGENTS.md` against the codebase and propose missing commands/conventions (e.g. fix the stale test counts).
+
+### 0.4 Garmin authentication (you do this — Claude must not type your password)
+- [ ] `uv run garmin-mcp-auth` → email, password, MFA code.
+- [ ] Tokens go to `~/.garminconnect` (outside the repo). Verify: `uv run garmin-mcp-auth --verify`.
+- [ ] Note the date — tokens last ~6 months (feeds the Phase 6 reminder).
+
+### 0.5 Look at the raw MCP with Inspector (learning step)
+- [ ] `GARMIN_TOOL_PROFILE=workouts npx @modelcontextprotocol/inspector uv run garmin-mcp`
+- [ ] Browse tool list and schemas; call `get_workouts` (read-only) by hand.
+- Goal: see what Claude sees — tool names, descriptions, JSON schemas.
+
+### 0.6 Wire it into Claude Code
+- [x] `.mcp.json` (project scope): `uv run garmin-mcp` with `GARMIN_TOOL_PROFILE=workouts` and `GARMIN_ENABLED_TOOLS=push_workout_to_device`. No secrets; committed.
+- [ ] **You:** start `claude` in the repo, approve the project MCP server, check `/mcp` shows `garmin` connected.
+
+### 0.7 Test matrix (natural-language prompts → check app → sync → check watch)
+Prefix every test workout name with `TEST ` so cleanup is easy.
+
+| # | Prompt (example) | Expected tool | Check on watch |
+|---|---|---|---|
+| T1 | "40 min easy run in Z2, 5 min warm-up, 5 min cool-down" | `create_run_workout` | steps, HR target alerts |
+| T2 | "6×20 s strides, 60 s easy jog between, 10 min warm-up/cool-down" | `create_run_interval_workout` | repeat block, durations |
+| T3 | "8 km easy at 6:00–6:30 /km" | raw `upload_workout` (distance + pace) | pace target shows, distance step ends correctly |
+| T4 | "Full body: 3×10 back squat 60 kg, 3×8 push-ups, 3×12 dumbbell row, 90 s rest" | `create_strength_workout` | exercise names/animations vs blank names, rest steps |
+| T5 | Same as T4 but ask Claude to use Garmin exercise keys from `Exercises.json` | `create_strength_workout` | does the watch now show proper exercises? |
+| T6 | "Schedule T1 for tomorrow and T4 for Sunday" | `schedule_workout` / `schedule_week` | appears in watch calendar / "Today" |
+| T7 | "Send T2 to my watch" | `push_workout_to_device` | appears under Workouts after sync |
+| T8 | "Delete all TEST workouts" | `delete_workout(s)` with confirm | confirm gate works, calendar is clean |
+
+### 0.8 Write down findings
+- [ ] `claude_plans/phase-0-findings.md`: what worked, what didn't, notes per test.
+- [ ] Turn gaps into a backlog for Phase 5 — likely candidates:
+  - builder for distance/pace-based runs
+  - exercise-name → Garmin key lookup for strength (so "back squat" maps to `SQUAT / BARBELL_BACK_SQUAT`)
+  - your personal training context (zones, paces, equipment) as a Claude skill
+- [ ] Update the master plan with anything that changes Phases 1–4.
+
+## Exit criteria
+- T1, T2, T4 (or T5), T6 visible and usable on the watch.
+- Known answer for T3 (works via raw JSON, or needs a new builder).
+- `AGENTS.md` + `CLAUDE.md` shim + `.mcp.json` committed on `phase-0` branch; tests green on the Mac.
+- Findings doc written; no test workouts left in Garmin Connect.
+
+## Risks / gotchas
+- MFA or Garmin rate-limiting during login → retry later, don't loop.
+- `garminconnect` is an unofficial API; a 4xx on upload may mean Garmin changed something — check upstream issues.
+- Strength exercises without a valid Garmin key show as unnamed steps on the watch.
