@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "garmin": {
+      "type": "stdio",
+      "command": "uv",
+      "args": [
+        "run",
+        "garmin-mcp"
+      ],
+      "env": {
+        "GARMIN_TOOL_PROFILE": "workouts",
+        "GARMIN_ENABLED_TOOLS": "push_workout_to_device"
+      }
+    }
+  }
+}
