@@ -9,6 +9,7 @@ Part of the master plan: `claude_plans/implementation-plan.md`.
 - **2026-11-27** — Claude did 0.2 (minus the GitHub fork), 0.3 and the `.mcp.json` part of 0.6. Commit `d737d6d` (was `7a53de9` before the author fix) on `phase-0`. Baseline: 1273 unit + integration tests pass (run in Claude's Linux sandbox, not yet on the Mac). Verified the server starts with the configured profile and lists 27 tools.
 - **2026-11-27** — Ksenia installed `uv` and Node.js.
 - **2026-11-28** — Practice review done (`claude_plans/review-2026-11-28.md`). Plans moved from claude.ai project docs into `claude_plans/` in the repo; findings will go here too (not `docs/`, which upstream gitignores). Chat/session routine added to the project instructions and `claude_plans/README.md`. Same day: repo-local git identity set and the Phase 0 commit re-authored (`7a53de9` → `d737d6d`). Next: fork on GitHub and push, `uv sync` + tests on the Mac.
+- **2026-11-29** — Fork + push were already done (`origin` = `kseniaryabinova/garmin_mcp`, `phase-0` tracks `origin/phase-0`). `uv sync` failed on the Mac: uv picked Python 3.15, and `pydantic-core` / `rpds-py` can't build for it (PyO3 supports ≤ 3.14). Fixed by pinning `.python-version` to 3.12 (same as the Dockerfile). Then **1273 unit + integration tests passed on the Mac**. Added `.claude/settings.json` (review #5): deny Read/Edit of `~/.garminconnect/**` and `.env*`; ask before every Garmin write tool, e2e tests and `garmin-mcp-auth`. Note: `.claude/settings.local.json` currently has `garmin` in `disabledMcpjsonServers`, so enable it in `/mcp` after 0.4. Next (all yours): 0.4 auth → 0.5 Inspector → 0.6 enable server → T1–T8.
 
 ## What the repo already gives us (checked 2026-11-27)
 - Workout builder tools in `src/garmin_mcp/workout_builders.py`: `create_run_workout`, `create_run_interval_workout`, `create_walk_run_workout`, `create_z2_walk_workout`, `create_strength_workout`, `schedule_week`.
@@ -25,14 +26,14 @@ Part of the master plan: `claude_plans/implementation-plan.md`.
 - [ ] git, GitHub account
 - [x] `uv` (brings Python 3.12)
 - [x] Node.js (for MCP Inspector via `npx`)
-- [ ] Claude Code CLI
+- [x] Claude Code CLI
 
 ### 0.2 Fork & build
 - [x] Cloned upstream into the repo folder; remote renamed to `upstream`; branch `phase-0`.
 - [x] Set git identity (repo-local, 2026-11-28) and reset the author of the Phase 0 commit. ~~You: set git identity (`git config user.name/user.email`), then fix the author of the Phase 0 commits (`git rebase --exec 'git commit --amend --reset-author --no-edit' upstream/main` or amend if it's one commit).~~
-- [ ] **You:** fork `Taxuspt/garmin_mcp` on GitHub, then `git remote add origin git@github.com:<you>/garmin_mcp.git` and `git push -u origin phase-0`.
-- [ ] **You:** `uv sync` on the Mac (creates `.venv`; Claude ran the tests in a separate Linux sandbox environment, so there is no `.venv` in the folder yet).
-- [ ] `uv run pytest tests/unit tests/integration` **on the Mac** (1273 passed in Claude's sandbox on 2026-11-27).
+- [x] **You:** fork `Taxuspt/garmin_mcp` on GitHub, then `git remote add origin git@github.com:<you>/garmin_mcp.git` and `git push -u origin phase-0`.
+- [x] `uv sync` on the Mac (2026-11-29, after pinning Python 3.12 in `.python-version`; uv had picked 3.15, which has no wheels for `pydantic-core`).
+- [x] `uv run pytest tests/unit tests/integration` **on the Mac**: 1273 passed (2026-11-29).
 
 ### 0.3 `AGENTS.md` convention
 - [x] `git mv CLAUDE.md AGENTS.md`
@@ -85,6 +86,7 @@ Prefix every test workout name with `TEST ` so cleanup is easy.
 - Findings doc written; no test workouts left in Garmin Connect.
 
 ## Risks / gotchas
+- uv may pick the newest installed Python (3.15 here); keep `.python-version` at 3.12 or native deps fail to build.
 - MFA or Garmin rate-limiting during login → retry later, don't loop.
 - `garminconnect` is an unofficial API; a 4xx on upload may mean Garmin changed something — check upstream issues.
 - Strength exercises without a valid Garmin key show as unnamed steps on the watch.

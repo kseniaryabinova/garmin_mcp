@@ -1,0 +1,31 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(~/.garminconnect/**)",
+      "Edit(~/.garminconnect/**)",
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Edit(./.env)",
+      "Edit(./.env.*)"
+    ],
+    "ask": [
+      "mcp__garmin__create_run_workout",
+      "mcp__garmin__create_run_interval_workout",
+      "mcp__garmin__create_walk_run_workout",
+      "mcp__garmin__create_z2_walk_workout",
+      "mcp__garmin__create_strength_workout",
+      "mcp__garmin__upload_workout",
+      "mcp__garmin__upload_workouts",
+      "mcp__garmin__schedule_workout",
+      "mcp__garmin__schedule_workouts",
+      "mcp__garmin__schedule_week",
+      "mcp__garmin__unschedule_workout",
+      "mcp__garmin__unschedule_workouts",
+      "mcp__garmin__delete_workout",
+      "mcp__garmin__delete_workouts",
+      "mcp__garmin__push_workout_to_device",
+      "Bash(uv run pytest tests/e2e*)",
+      "Bash(uv run garmin-mcp-auth*)"
+    ]
+  }
+}
