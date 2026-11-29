@@ -10,7 +10,7 @@ Garmin HR zones used: DEFAULT profile, HR_MAX method, max 190 → Z1 95–113, *
 | T1 | 40 min easy Z2, 5 min WU/CD | `create_run_workout` | ✅ pass (2026-11-29) | See below |
 | T2 | 6×20 s strides | `create_run_interval_workout` | ✅ pass (2026-11-29) | Builder forces an HR target on reps → see below |
 | T3 | 8 km at 6:00–6:30 /km | raw `upload_workout` | ✅ pass (2026-11-29) | Works via raw JSON; no builder needed for Phase 0 |
-| T4 | Strength, free-text names | `create_strength_workout` | — | |
+| T4 | Strength, free-text names | `create_strength_workout` | ⚠️ structure ok, names lost (2026-11-29) | Names `--`, no weight; watch check pending |
 | T5 | Strength, Garmin exercise keys | `create_strength_workout` | — | |
 | T6 | Scheduling | `schedule_workout` / `schedule_week` | — | |
 | T7 | Push to watch | `push_workout_to_device` | — | |
@@ -40,3 +40,11 @@ Garmin HR zones used: DEFAULT profile, HR_MAX method, max 190 → Z1 95–113, *
 - Garmin Connect app: 8.00 km with target 6:00–6:30 /km ✅. Watch: distance-based step ✅, pace alert when too slow (also when standing still) ✅. The pace target only showed in the alert. Probably the workout data screen/gauge has to be scrolled to or enabled on the watch (watch setting, not a workout problem).
 - No warm-up/cool-down: the prompt didn't ask for one, and with raw JSON Claude builds only what is described.
 - **Answer for the exit criterion:** distance/pace runs work via raw `upload_workout`. A builder (Phase 5) would still help: the JSON is long and easy to get subtly wrong (ID/key pairs, m/s conversion, value order).
+
+## T4 — strength with free-text names
+- Prompt: "Create a TEST strength workout: full body, 3×10 back squat 60 kg, 3×8 push-ups, 3×12 dumbbell row, 90 s rest between sets"
+- Claude called `create_strength_workout(name="TEST T4 - Full body (free-text names)", exercises=[{name:"Back squat 60 kg",sets:3,reps:10,rest_seconds:90}, {name:"Push-ups",…}, {name:"Dumbbell row",…}])` → id `1777363833`. No category given.
+- Raw read-back (`get_workout_by_id(raw=true)`): 3 `RepeatGroupDTO` ×3, each with a reps step and a 90 s recovery ✅. `exerciseName: null`, `category: null`, `weightValue: null` ❌. Only the step `description` keeps the text.
+- Garmin Connect app (screenshot 2026-11-29): each exercise shows as **"Exercise --"** + reps, with the description as grey text below ("Back squat 60 kg: 3 sets x 10 reps"). "3 Sets" blocks and "Recover 1:30" are fine.
+- **Gaps:** (1) free-text names are dropped → need Garmin category + key (T5); (2) `create_strength_workout` has **no weight field**. The 60 kg only survived because Claude put it into the name text.
+- Note: `raw=true` read-backs are very long (all Garmin fields), so they cost a lot of context. Use them only when the summary isn't enough.
