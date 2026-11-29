@@ -23,3 +23,6 @@ playground/*
 scratch/*
 tests/fixtures/captured/*
 !tests/fixtures/captured/poc_walk_run.json
+
+# Garmin exercise name dump (Garmin data, local only)
+exercises.txt
