@@ -3,6 +3,8 @@
     "deny": [
       "Read(~/.garminconnect/**)",
       "Edit(~/.garminconnect/**)",
+      "Edit(~/.garminconnect_base64)",
+      "Read(~/.garminconnect_base64)",
       "Read(./.env)",
       "Read(./.env.*)",
       "Edit(./.env)",
