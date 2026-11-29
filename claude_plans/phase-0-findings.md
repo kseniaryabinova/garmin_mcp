@@ -8,7 +8,7 @@ Garmin HR zones used: DEFAULT profile, HR_MAX method, max 190 → Z1 95–113, *
 | # | Test | Tool | Result | Notes |
 |---|---|---|---|---|
 | T1 | 40 min easy Z2, 5 min WU/CD | `create_run_workout` | ✅ pass (2026-11-29) | See below |
-| T2 | 6×20 s strides | `create_run_interval_workout` | — | |
+| T2 | 6×20 s strides | `create_run_interval_workout` | ✅ pass (2026-11-29) | Builder forces an HR target on reps → see below |
 | T3 | 8 km at 6:00–6:30 /km | raw `upload_workout` | — | |
 | T4 | Strength, free-text names | `create_strength_workout` | — | |
 | T5 | Strength, Garmin exercise keys | `create_strength_workout` | — | |
@@ -22,3 +22,11 @@ Garmin HR zones used: DEFAULT profile, HR_MAX method, max 190 → Z1 95–113, *
 - Stored as 3 time-based steps: warm-up 300 s (no target), interval 2400 s with `heart.rate.zone` target zone 2, cool-down 300 s. Total 50 min.
 - Watch: shows in Garmin Connect, sent to the watch with the app's "Send to Device", starts under Workouts. The warm-up shows as a **warm-up** (not a walk, although the tool docstring says "warmup walks"). The Z2 HR alert works. Steps advance on time.
 - Note: the docstring says "warmup and cooldown walks", but they are plain warm-up/cool-down steps → docstring is misleading (small upstream fix?).
+
+## T2 — strides (repeat block)
+- Prompt: "Create a TEST workout: 10 min warm-up, 6×20 s strides with 60 s easy jog between, 10 min cool-down"
+- Claude called `create_run_interval_workout(name="TEST T2 - 6x20s strides", repeats=6, rep_seconds=20, recovery_seconds=60, warmup_min=10, cooldown_min=10, hr_min=95, hr_max=190)` → id `1777307608`, 28 min.
+- Stored as warm-up 600 s → repeat ×6 [interval 20 s with HR 95–190, recovery 60 s, no target] → cool-down 600 s.
+- Watch: the repeat block works (shows rep x/6), steps advance on time, the target range is shown. **No alert even with HR 65 (below the 95 floor).** The watch probably waits a few seconds before alerting, and a 20 s step is too short for that.
+- **Gap:** the builder always sets an HR target on work reps (default Z4). For strides/short reps that is meaningless (HR lags effort). Claude worked around it with a full-range 95–190 target. Backlog: allow "no target" (and pace targets) on interval reps.
+- Process note: Claude called `get_workout_by_id` in parallel with the upload, before the id existed. Harmless (validation error), but read-backs must wait for the create result.
