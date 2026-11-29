@@ -12,6 +12,7 @@ Part of the master plan: `claude_plans/implementation-plan.md`.
 - **2026-11-29** — Fork + push were already done (`origin` = `kseniaryabinova/garmin_mcp`, `phase-0` tracks `origin/phase-0`). `uv sync` failed on the Mac: uv picked Python 3.15, and `pydantic-core` / `rpds-py` can't build for it (PyO3 supports ≤ 3.14). Fixed by pinning `.python-version` to 3.12 (same as the Dockerfile). Then **1273 unit + integration tests passed on the Mac**. Added `.claude/settings.json` (review #5): deny Read/Edit of `~/.garminconnect/**` and `.env*`; ask before every Garmin write tool, e2e tests and `garmin-mcp-auth`. Note: `.claude/settings.local.json` currently has `garmin` in `disabledMcpjsonServers`, so enable it in `/mcp` after 0.4. Next (all yours): 0.4 auth → 0.5 Inspector → 0.6 enable server → T1–T8.
 - **2026-11-29** — 0.4 done: tokens saved and verified. The mobile login returned 429 (Garmin IP rate limit) and the tool fell back to another login method, which worked. Don't retry logins in a loop. Added `~/.garminconnect_base64` to the deny rules.
 - **2026-11-29** — 0.5 done. Ksenia opened the Inspector (first try had a typo `garmin-mc`; fixed in the UI). Claude checked the same thing with a small stdio MCP client script: the token login works, 27 tools, `get_workouts` returns 5 existing **real** strength workouts (`Legs`, `Legs 2` and 3 Garmin ones). Don't touch them; only `TEST ` workouts get cleaned up. Idea for T4/T5: read `Legs` with `get_workout_by_id` to see how Garmin stores exercise keys, and copy that format. Next: 0.6, turn on `garmin` in `/mcp`, restart, then T1.
+- **2026-11-29** — 0.6 done: `garmin` connected in Claude Code. HR zones (`get_heart_rate_zones`): only a DEFAULT profile, HR_MAX method, max 190, Z2 = 114–132 bpm. No RUNNING profile. Next: T1.
 
 ## What the repo already gives us (checked 2026-11-27)
 - Workout builder tools in `src/garmin_mcp/workout_builders.py`: `create_run_workout`, `create_run_interval_workout`, `create_walk_run_workout`, `create_z2_walk_workout`, `create_strength_workout`, `schedule_week`.
@@ -57,7 +58,7 @@ Part of the master plan: `claude_plans/implementation-plan.md`.
 
 ### 0.6 Wire it into Claude Code
 - [x] `.mcp.json` (project scope): `uv run garmin-mcp` with `GARMIN_TOOL_PROFILE=workouts` and `GARMIN_ENABLED_TOOLS=push_workout_to_device`. No secrets; committed.
-- [ ] **You:** start `claude` in the repo, approve the project MCP server, check `/mcp` shows `garmin` connected.
+- [x] **You:** start `claude` in the repo, approve the project MCP server, check `/mcp` shows `garmin` connected (27 tools, 5 resources). Gotcha: a server in `disabledMcpjsonServers` (`settings.local.json`) is **hidden** from `/mcp`; Claude moved it to `enabledMcpjsonServers`, then a restart was needed.
 
 ### 0.7 Test matrix (natural-language prompts → check app → sync → check watch)
 Prefix every test workout name with `TEST ` so cleanup is easy.
