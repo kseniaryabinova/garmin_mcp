@@ -11,6 +11,7 @@ Part of the master plan: `claude_plans/implementation-plan.md`.
 - **2026-11-28** — Practice review done (`claude_plans/review-2026-11-28.md`). Plans moved from claude.ai project docs into `claude_plans/` in the repo; findings will go here too (not `docs/`, which upstream gitignores). Chat/session routine added to the project instructions and `claude_plans/README.md`. Same day: repo-local git identity set and the Phase 0 commit re-authored (`7a53de9` → `d737d6d`). Next: fork on GitHub and push, `uv sync` + tests on the Mac.
 - **2026-11-29** — Fork + push were already done (`origin` = `kseniaryabinova/garmin_mcp`, `phase-0` tracks `origin/phase-0`). `uv sync` failed on the Mac: uv picked Python 3.15, and `pydantic-core` / `rpds-py` can't build for it (PyO3 supports ≤ 3.14). Fixed by pinning `.python-version` to 3.12 (same as the Dockerfile). Then **1273 unit + integration tests passed on the Mac**. Added `.claude/settings.json` (review #5): deny Read/Edit of `~/.garminconnect/**` and `.env*`; ask before every Garmin write tool, e2e tests and `garmin-mcp-auth`. Note: `.claude/settings.local.json` currently has `garmin` in `disabledMcpjsonServers`, so enable it in `/mcp` after 0.4. Next (all yours): 0.4 auth → 0.5 Inspector → 0.6 enable server → T1–T8.
 - **2026-11-29** — 0.4 done: tokens saved and verified. The mobile login returned 429 (Garmin IP rate limit) and the tool fell back to another login method, which worked. Don't retry logins in a loop. Added `~/.garminconnect_base64` to the deny rules.
+- **2026-11-29** — 0.5 done. Ksenia opened the Inspector (first try had a typo `garmin-mc`; fixed in the UI). Claude checked the same thing with a small stdio MCP client script: the token login works, 27 tools, `get_workouts` returns 5 existing **real** strength workouts (`Legs`, `Legs 2` and 3 Garmin ones). Don't touch them; only `TEST ` workouts get cleaned up. Idea for T4/T5: read `Legs` with `get_workout_by_id` to see how Garmin stores exercise keys, and copy that format. Next: 0.6, turn on `garmin` in `/mcp`, restart, then T1.
 
 ## What the repo already gives us (checked 2026-11-27)
 - Workout builder tools in `src/garmin_mcp/workout_builders.py`: `create_run_workout`, `create_run_interval_workout`, `create_walk_run_workout`, `create_z2_walk_workout`, `create_strength_workout`, `schedule_week`.
@@ -50,8 +51,8 @@ Part of the master plan: `claude_plans/implementation-plan.md`.
 - [x] Token date: **2026-11-29** (tool says ~6 months → re-auth around 2027-05; feeds the Phase 6 reminder).
 
 ### 0.5 Look at the raw MCP with Inspector (learning step)
-- [ ] `GARMIN_TOOL_PROFILE=workouts npx @modelcontextprotocol/inspector uv run garmin-mcp`
-- [ ] Browse tool list and schemas; call `get_workouts` (read-only) by hand.
+- [x] `GARMIN_TOOL_PROFILE=workouts GARMIN_ENABLED_TOOLS=push_workout_to_device npx @modelcontextprotocol/inspector uv run garmin-mcp` (Inspector 2.17.0)
+- [x] Browse tool list and schemas; call `get_workouts` (read-only) by hand. 27 tools; `get_workouts` returns `{count, workouts:[{id, name, sport, created_date, ...}]}`.
 - Goal: see what Claude sees — tool names, descriptions, JSON schemas.
 
 ### 0.6 Wire it into Claude Code
