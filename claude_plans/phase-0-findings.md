@@ -9,7 +9,7 @@ Garmin HR zones used: DEFAULT profile, HR_MAX method, max 190 → Z1 95–113, *
 |---|---|---|---|---|
 | T1 | 40 min easy Z2, 5 min WU/CD | `create_run_workout` | ✅ pass (2026-11-29) | See below |
 | T2 | 6×20 s strides | `create_run_interval_workout` | ✅ pass (2026-11-29) | Builder forces an HR target on reps → see below |
-| T3 | 8 km at 6:00–6:30 /km | raw `upload_workout` | — | |
+| T3 | 8 km at 6:00–6:30 /km | raw `upload_workout` | ✅ pass (2026-11-29) | Works via raw JSON; no builder needed for Phase 0 |
 | T4 | Strength, free-text names | `create_strength_workout` | — | |
 | T5 | Strength, Garmin exercise keys | `create_strength_workout` | — | |
 | T6 | Scheduling | `schedule_workout` / `schedule_week` | — | |
@@ -30,3 +30,13 @@ Garmin HR zones used: DEFAULT profile, HR_MAX method, max 190 → Z1 95–113, *
 - Watch: the repeat block works (shows rep x/6), steps advance on time, the target range is shown. **No alert even with HR 65 (below the 95 floor).** The watch probably waits a few seconds before alerting, and a 20 s step is too short for that.
 - **Gap:** the builder always sets an HR target on work reps (default Z4). For strides/short reps that is meaningless (HR lags effort). Claude worked around it with a full-range 95–190 target. Backlog: allow "no target" (and pace targets) on interval reps.
 - Process note: Claude called `get_workout_by_id` in parallel with the upload, before the id existed. Harmless (validation error), but read-backs must wait for the create result.
+
+## T3 — distance + pace (raw JSON)
+- Prompt: "Create a TEST workout: 8 km easy at 6:00–6:30 /km"
+- No builder supports distance/pace, so Claude wrote the Garmin DTO by hand for `upload_workout` → id `1777343696`. One step:
+  `stepType` interval, `endCondition` `{conditionTypeId: 3, conditionTypeKey: "distance"}`, `endConditionValue` 8000, `preferredEndConditionUnit` kilometer,
+  `targetType` `{workoutTargetTypeId: 6, workoutTargetTypeKey: "pace.zone"}`, `targetValueOne` 2.564 (6:30/km), `targetValueTwo` 2.778 (6:00/km).
+  Pace is speed in m/s: `1000 / seconds_per_km`. Slow value in `targetValueOne`, fast in `targetValueTwo` → shown correctly as 6:00–6:30.
+- Garmin Connect app: 8.00 km with target 6:00–6:30 /km ✅. Watch: distance-based step ✅, pace alert when too slow (also when standing still) ✅. The pace target only showed in the alert. Probably the workout data screen/gauge has to be scrolled to or enabled on the watch (watch setting, not a workout problem).
+- No warm-up/cool-down: the prompt didn't ask for one, and with raw JSON Claude builds only what is described.
+- **Answer for the exit criterion:** distance/pace runs work via raw `upload_workout`. A builder (Phase 5) would still help: the JSON is long and easy to get subtly wrong (ID/key pairs, m/s conversion, value order).
