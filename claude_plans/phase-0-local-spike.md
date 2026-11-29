@@ -13,6 +13,7 @@ Part of the master plan: `claude_plans/implementation-plan.md`.
 - **2026-11-29** — 0.4 done: tokens saved and verified. The mobile login returned 429 (Garmin IP rate limit) and the tool fell back to another login method, which worked. Don't retry logins in a loop. Added `~/.garminconnect_base64` to the deny rules.
 - **2026-11-29** — 0.5 done. Ksenia opened the Inspector (first try had a typo `garmin-mc`; fixed in the UI). Claude checked the same thing with a small stdio MCP client script: the token login works, 27 tools, `get_workouts` returns 5 existing **real** strength workouts (`Legs`, `Legs 2` and 3 Garmin ones). Don't touch them; only `TEST ` workouts get cleaned up. Idea for T4/T5: read `Legs` with `get_workout_by_id` to see how Garmin stores exercise keys, and copy that format. Next: 0.6, turn on `garmin` in `/mcp`, restart, then T1.
 - **2026-11-29** — 0.6 done: `garmin` connected in Claude Code. HR zones (`get_heart_rate_zones`): only a DEFAULT profile, HR_MAX method, max 190, Z2 = 114–132 bpm. No RUNNING profile. Next: T1.
+- **2026-11-29** — T1 ✅ (workout `1777291218`, warm-up/Z2 alert/steps all fine on the watch). Started `claude_plans/phase-0-findings.md`. Next: T2.
 
 ## What the repo already gives us (checked 2026-11-27)
 - Workout builder tools in `src/garmin_mcp/workout_builders.py`: `create_run_workout`, `create_run_interval_workout`, `create_walk_run_workout`, `create_z2_walk_workout`, `create_strength_workout`, `schedule_week`.
