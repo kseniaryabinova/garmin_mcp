@@ -10,7 +10,7 @@ Garmin HR zones used: DEFAULT profile, HR_MAX method, max 190 → Z1 95–113, *
 | T1 | 40 min easy Z2, 5 min WU/CD | `create_run_workout` | ✅ pass (2026-11-29) | See below |
 | T2 | 6×20 s strides | `create_run_interval_workout` | ✅ pass (2026-11-29) | Builder forces an HR target on reps → see below |
 | T3 | 8 km at 6:00–6:30 /km | raw `upload_workout` | ✅ pass (2026-11-29) | Works via raw JSON; no builder needed for Phase 0 |
-| T4 | Strength, free-text names | `create_strength_workout` | ⚠️ structure ok, names lost (2026-11-29) | Names `--`, no weight; watch check pending |
+| T4 | Strength, free-text names | `create_strength_workout` | ⚠️ structure ok, names lost (2026-11-29/12-06) | Names `--`, no weight, rest shown as a timed exercise |
 | T5 | Strength, Garmin exercise keys | `create_strength_workout` | — | |
 | T6 | Scheduling | `schedule_workout` / `schedule_week` | — | |
 | T7 | Push to watch | `push_workout_to_device` | — | |
@@ -47,4 +47,12 @@ Garmin HR zones used: DEFAULT profile, HR_MAX method, max 190 → Z1 95–113, *
 - Raw read-back (`get_workout_by_id(raw=true)`): 3 `RepeatGroupDTO` ×3, each with a reps step and a 90 s recovery ✅. `exerciseName: null`, `category: null`, `weightValue: null` ❌. Only the step `description` keeps the text.
 - Garmin Connect app (screenshot 2026-11-29): each exercise shows as **"Exercise --"** + reps, with the description as grey text below ("Back squat 60 kg: 3 sets x 10 reps"). "3 Sets" blocks and "Recover 1:30" are fine.
 - **Gaps:** (1) free-text names are dropped → need Garmin category + key (T5); (2) `create_strength_workout` has **no weight field**. The 60 kg only survived because Claude put it into the name text.
+- Watch (2026-12-06): sets, reps and the 90 s timer work, and the description text shows. No exercise animation (expected without a Garmin key). **The rest step is not shown as rest but as an exercise with a timer.** Cause: the builder emits `stepTypeId 4 "recovery"` (a running step type); Garmin's strength rest is `stepTypeId 5 "rest"` (see the `upload_workout` docstring and the user's own "Legs" workout). → builder bug, upstream-fix candidate.
 - Note: `raw=true` read-backs are very long (all Garmin fields), so they cost a lot of context. Use them only when the summary isn't enough.
+
+## Reference: how Garmin stores a real strength workout ("Legs", id `1762443194`, made in the Garmin app)
+- The summary `get_workout_by_id` (no `raw`) already shows `category`, `exercise_name`, `weight_value`/`weight_unit`, so `raw=true` isn't needed for this.
+- Exercises: `PUSH_UP`/`PUSH_UP`, `SQUAT`/`GOBLET_SQUAT` 10 kg, `HIP_RAISE`/`HIP_RAISE`, `HIP_RAISE`/`WEIGHTED_HIP_RAISE` 16 kg, `LUNGE`/`RUNNERS_LUNGE_TO_BALANCE`, `PLANK`/`PLANK_WITH_OBLIQUE_CRUNCH` (time-based, 40 s).
+- Rest steps have type **`rest`**. Warm-up: `WARM_UP`/`STRETCH_HAMSTRING`, 600 s.
+- Keys checked in Garmin's public catalogue `https://connect.garmin.com/web-data/exercises/Exercises.json` (47 categories; downloaded to Claude's scratchpad, not committed): `SQUAT`/`BARBELL_BACK_SQUAT`, `PUSH_UP`/`PUSH_UP`, `ROW`/`DUMBBELL_ROW`.
+- `exercises.txt` (Ksenia's dump, gitignored) holds app **display names** ("Barbell Back Squat"), not keys. Usually the key is the display name in UPPER_SNAKE_CASE, but not always, so check against the catalogue.

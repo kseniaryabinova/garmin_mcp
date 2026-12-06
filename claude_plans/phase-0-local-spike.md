@@ -16,6 +16,7 @@ Part of the master plan: `claude_plans/implementation-plan.md`.
 - **2026-11-29** — T1 ✅ (workout `1777291218`, warm-up/Z2 alert/steps all fine on the watch). Started `claude_plans/phase-0-findings.md`. Next: T2.
 - **2026-11-29** — T2 ✅ (workout `1777307608`). Repeat block fine on the watch. Builder can't omit the HR target on reps (backlog). Next: T3 (distance + pace via raw `upload_workout`).
 - **2026-11-29** — T3 ✅ (workout `1777343696`): distance + pace target via raw JSON works on the watch. Next: T4 (strength, free-text names).
+- **2026-11-29 / 12-06** — T4 ⚠️ (workout `1777363833`): structure fine; names dropped (`--`), no weight field, rest shown as a timed exercise (builder uses `recovery`, not `rest`). Read `Legs` for the reference format; keys checked in Garmin's catalogue. Next: T5.
 
 ## What the repo already gives us (checked 2026-11-27)
 - Workout builder tools in `src/garmin_mcp/workout_builders.py`: `create_run_workout`, `create_run_interval_workout`, `create_walk_run_workout`, `create_z2_walk_workout`, `create_strength_workout`, `schedule_week`.
