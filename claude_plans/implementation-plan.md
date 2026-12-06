@@ -23,16 +23,20 @@ Fork, `uv sync`, tests green; `AGENTS.md` + shim; `garmin-mcp-auth` locally; ins
 
 **Exit criteria:** both workout types land on the watch correctly; findings + backlog written.
 
+**Status: ✅ done 2026-12-06.** T1–T8 passed (`claude_plans/phase-0-findings.md`). Key results: time/HR runs work with the builders; distance/pace works via raw `upload_workout`; strength needs Garmin exercise keys, and only raw JSON gets real rest steps + weight; scheduling reaches the watch by itself; a pushed workout stays on the watch after a library delete. Python pinned to 3.12 (`.python-version`); `.claude/settings.json` denies token reads and asks before write tools.
+
 ## Phase 1 — HTTP mode in Docker, locally · ~1 evening
+0. **Before Phase 1 (moved up from Phase 2):** check what auth a claude.ai custom connector supports. Claude's (unverified) understanding: OAuth or authless only, no static `Authorization` header. If so, option A in Phase 2 is out, which changes the Docker/Caddy setup.
 1. Use/adapt the repo's `Dockerfile` + `docker-compose.yml`; env: `GARMIN_MCP_TRANSPORT=streamable-http`, `GARMIN_MCP_STATELESS_HTTP=true` (avoids "session not found" after idle in claude.ai), `GARMIN_TOOL_PROFILE=workouts`. Garmin tokens mounted as a volume (not baked into the image).
 2. Test with MCP Inspector against `http://localhost:8000/mcp`; check `/healthz` and `/readyz`.
 
-**Exit criteria:** Inspector lists tools and can create a workout over HTTP.
+**Exit criteria:** Inspector lists tools and can create a workout over HTTP; Garmin tokens are mounted read-only and never appear in logs or the image.
+Keep the image's Python (3.12) and `.python-version` in step.
 **Agentic practice:** plan mode before Claude Code edits compose; add Docker commands to `AGENTS.md`.
 
 ## Phase 2 — Access protection · ~1 evening
 The server has a built-in bearer token (`GARMIN_MCP_HTTP_TOKEN`, constant-time check; `/healthz` and `/readyz` stay open).
-1. **First verify** what auth a claude.ai custom connector can send (custom `Authorization` header? OAuth only? authless only?).
+1. **First verify** what auth a claude.ai custom connector can send (custom `Authorization` header? OAuth only? authless only?). Now scheduled as step 0 of Phase 1.
 2. Then pick:
    - **A:** built-in bearer token, if the connector can send the header.
    - **B:** secret URL path (Caddy or Tailscale serve path) if the connector can only do authless URLs — optionally combined with the token on the inside.
@@ -49,24 +53,30 @@ The server has a built-in bearer token (`GARMIN_MCP_HTTP_TOKEN`, constant-time c
 4. Funnel → (Caddy if option B) → MCP container. `restart: unless-stopped`.
 5. Firewall: no open inbound ports besides what Tailscale needs.
 
+Note: Tailscale Funnel only serves ports 443, 8443 and 10000; with option B, Caddy sits behind Funnel.
+
 **Exit criteria:** Inspector from another network reaches the endpoint, with auth.
 
 ## Phase 4 — Connect Claude · ~30 min
 1. claude.ai → Settings → Connectors → add custom connector.
+1b. Training-context instructions (moved up from Phase 5): HR zones (Z2 114–132), paces, equipment, preferred exercises with Garmin keys, today's date/weekday for relative dates, prefer scheduling over pushing. Cheap, and it makes short phone prompts work.
 2. Test from the phone app: "Tomorrow 40 min easy Z2", "Upper-body strength, 40 min".
 3. Verify on the watch.
 
 **Exit criteria:** full chat → watch flow from the phone.
 
 ## Phase 5 — Make it nice (open-ended, the learning playground)
-Backlog seeded from Phase 0 findings. Likely:
-- Builder for distance/pace-based runs (current builders are time + HR only).
-- Strength exercise-name → Garmin key lookup (`Exercises.json`), so names show on the watch.
-- A Claude **skill/project instructions** with your training context (zones, paces, equipment) so requests can be short.
-- Tests + GitHub Actions CI; Claude Code subagents for review; consider upstream PRs.
+Backlog from Phase 0 findings (details and order: `claude_plans/phase-0-findings.md` → "Phase 5 backlog"):
+1. Fix `create_strength_workout`: rest steps as `rest` (stepTypeId 5), optional weight, clean step descriptions (upstream-PR candidate).
+2. Strength exercise-name → Garmin key lookup (`Exercises.json`), so "back squat" works.
+3. Builder for distance/pace runs.
+4. Optional "no target" / pace targets on interval reps.
+5. Turn the Phase 4 training-context instructions into a proper Claude **skill**.
+6. Small upstream doc fix (`create_run_workout` "walks").
+- Plus: tests + GitHub Actions CI; Claude Code subagents for review; upstream PRs for 1 and 6.
 
 ## Phase 6 — Operations
-- **Token expiry (~6 months):** scheduled reminder to re-run `garmin-mcp-auth` and copy tokens.
+- **Token expiry (~6 months):** tokens created **2026-11-29** → reminder for ~2027-05 to re-run `garmin-mcp-auth` (separate terminal; `!` in Claude Code has no stdin) and copy tokens. The 6 months is the tool's claim; watch for the real expiry.
 - Uptime ping on `/readyz` (it returns 503 when Garmin login failed) — optional.
 - Pull upstream changes into the fork periodically.
 
@@ -81,9 +91,10 @@ Backlog seeded from Phase 0 findings. Likely:
 | CLAUDE.md shim | `@AGENTS.md` import / symlink | Import |
 
 ## Risks to check early
-- Strength exercise names only stick if they match Garmin's keys → verify in Phase 0.
-- Builders lack pace/distance targets → raw `upload_workout` or a new builder.
-- claude.ai connector may not support custom headers → affects Phase 2 choice.
+- ~~Strength exercise names only stick if they match Garmin's keys → verify in Phase 0.~~ Confirmed (T4/T5): keys needed; lookup in the Phase 5 backlog.
+- ~~Builders lack pace/distance targets → raw `upload_workout` or a new builder.~~ Confirmed (T3): raw JSON works; builder in the Phase 5 backlog.
+- claude.ai connector may not support custom headers → affects Phase 2 choice. **Check before Phase 1.**
+- Garmin rate-limits logins (429 seen on 2026-11-29 for the mobile login); never retry logins in a loop.
 - Oracle may reclaim idle free VMs; ARM capacity sometimes unavailable at signup.
 - Garmin login rate limits / blocks from cloud IPs → authenticate locally.
 - Unofficial Garmin API (via garminconnect) can break when Garmin changes things.

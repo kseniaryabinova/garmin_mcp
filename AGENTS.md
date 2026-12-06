@@ -10,11 +10,11 @@ Personal fork of [Taxuspt/garmin_mcp](https://github.com/Taxuspt/garmin_mcp) (re
 
 **Purpose:** describe a workout in natural language in a Claude chat (including the phone app) -> Claude calls this MCP -> the workout is created in Garmin Connect -> it syncs to the watch (Forerunner). It is also a learning project for agentic coding.
 
-**Status:** Phase 0 - local spike (stdio MCP on the laptop, no hosting). Later phases: Docker + HTTP, auth, hosting, claude.ai custom connector.
+**Status:** Phase 0 (local spike, stdio MCP on the laptop) done 2026-12-06: test matrix T1–T8 passed, see `claude_plans/phase-0-findings.md`. Next: check claude.ai connector auth, then Phase 1 (Docker + HTTP). Later: auth, hosting, claude.ai custom connector.
 
 **Plans & progress:** `claude_plans/` (master plan, per-phase plans with progress logs, findings, reviews). Start of a session: read the master plan + current phase doc. End of a session: update the phase progress log and this Status line, then commit. See `claude_plans/README.md`.
 
-**How it is run here:** project-scoped `.mcp.json` starts `uv run garmin-mcp` with `GARMIN_TOOL_PROFILE=workouts` plus `GARMIN_ENABLED_TOOLS=push_workout_to_device` (27 workout/calendar tools instead of 155).
+**How it is run here:** project-scoped `.mcp.json` starts `uv run garmin-mcp` with `GARMIN_TOOL_PROFILE=workouts` plus `GARMIN_ENABLED_TOOLS=push_workout_to_device` (27 workout/calendar tools instead of 155). Python is pinned to 3.12 (`.python-version`): uv would otherwise pick 3.15, where `pydantic-core` can't build. `.claude/settings.json` denies reading tokens/`.env` and asks before Garmin write tools.
 
 ### Safety rules (all agents)
 
@@ -23,10 +23,12 @@ Personal fork of [Taxuspt/garmin_mcp](https://github.com/Taxuspt/garmin_mcp) (re
 - Prefix test workouts with `TEST ` and delete them when the test is done.
 - Run `uv run pytest tests/unit tests/integration` (mocked API, no credentials) before committing code changes. Don't run `tests/e2e` unless asked: it uses the real account.
 
-### Known limits (from the Phase 0 code review)
+### Known limits (confirmed in the Phase 0 tests)
 
-- Workout builders are time + heart-rate based only: no distance steps, no pace targets. Distance/pace runs need raw `upload_workout` JSON.
-- `create_strength_workout` keeps an exercise name only if it is a Garmin exercise key (see `Exercises.json`); other names are stored empty.
+- Workout builders are time + heart-rate based only: no distance steps, no pace targets. Distance/pace runs need raw `upload_workout` JSON (pace = speed in m/s, slow value in `targetValueOne`).
+- `create_run_interval_workout` always puts an HR target on work reps; there is no "no target" option.
+- `create_strength_workout` keeps an exercise name only if it is a Garmin key with its category (e.g. `SQUAT`/`BARBELL_BACK_SQUAT`; catalogue: https://connect.garmin.com/web-data/exercises/Exercises.json); other names are stored empty. It writes rest as `recovery` (the watch shows a timed exercise) and has no weight field. For a correct strength workout use raw `upload_workout` with `rest` steps (stepTypeId 5) and `weightValue`; see T5b in the findings.
+- Deleting a workout removes it from the library and calendar, not from the watch if it was pushed there. Prefer `schedule_workout` over `push_workout_to_device`.
 
 ---
 

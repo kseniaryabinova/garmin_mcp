@@ -3,6 +3,35 @@
 Results of the test matrix (T1–T8) from `phase-0-local-spike.md`. Tested from Claude Code (stdio MCP) on the Mac, watch: Forerunner.
 Garmin HR zones used: DEFAULT profile, HR_MAX method, max 190 → Z1 95–113, **Z2 114–132**, Z3 133–151, Z4 152–170, Z5 171–190.
 
+## Summary (2026-12-06)
+
+**The core idea works:** a plain-language prompt in Claude → MCP tool → workout in Garmin Connect → on the Forerunner. All 8 tests passed; T4 (free-text strength names) failed as expected, and T5 showed the fix.
+
+| Area | Verdict |
+|---|---|
+| Time + HR runs (`create_run_workout`, `create_run_interval_workout`) | ✅ ready to use |
+| Distance + pace runs | ✅ via raw `upload_workout`; the JSON is long and fiddly → builder wanted |
+| Strength (`create_strength_workout`) | ⚠️ needs Garmin keys for names; rest steps have the wrong type; no weight. Raw JSON (T5b) is fully correct |
+| Scheduling | ✅ reaches the watch calendar on its own |
+| Push to device | ✅ but the copy stays on the watch until deleted there by hand |
+| Delete | ✅ the two-step confirm works; cleans library + calendar, **not** the watch |
+
+**Changes for the next phases:**
+- Prefer **scheduling** over pushing: it reaches the watch without a push, and unscheduling cleans up properly.
+- Claude must know today's date and weekday for "tomorrow"/"next Sunday" → put this in the training-context instructions (Phase 4).
+- Strength workouts need Garmin `category` + `exerciseName` keys. Until a lookup exists, Claude must check names against Garmin's catalogue.
+
+## Phase 5 backlog (from these findings)
+
+Ordered by value for the phone use case:
+1. **Fix `create_strength_workout`** (upstream-PR candidate): rest steps as `stepTypeId 5 "rest"` instead of `4 "recovery"`; optional `weight_kg` per exercise; no raw key in the step description. Target format = T5b.
+2. **Exercise name → Garmin key lookup** (e.g. "back squat" → `SQUAT`/`BARBELL_BACK_SQUAT`) against `Exercises.json`, so short prompts work.
+3. **Distance/pace run builder** (distance end condition, pace target in m/s, optional warm-up/cool-down), so T3-style runs don't need hand-written JSON.
+4. **Optional targets on interval reps** (`create_run_interval_workout`): "no target" and pace targets; an HR target is meaningless on 20 s strides.
+5. **Training-context skill / project instructions:** HR zones (Z2 114–132), paces, equipment, preferred exercises with their Garmin keys, the date/weekday rule, "TEST" prefix for experiments, prefer scheduling.
+6. Small: the `create_run_workout` docstring says "warmup walks", but the steps are normal warm-up/cool-down (upstream doc fix).
+7. Check how project `ask` + local `allow` permission rules combine for MCP write tools.
+
 ## Results
 
 | # | Test | Tool | Result | Notes |

@@ -21,11 +21,12 @@ Part of the master plan: `claude_plans/implementation-plan.md`.
 - **2026-12-06** — T6 ✅: T1 → 12-07, T5b → 12-13 (calendar entries `1863917390`, `1863917463`); visible in the app and on the watch. Next: T7 (push to device).
 - **2026-12-06** — T7 ✅: `push_workout_to_device` (default device `3649922844`) put T2 back on the watch once after sync. Next: T8 (cleanup).
 - **2026-12-06** — T8 ✅: unscheduled 2 calendar entries, previewed then deleted the 6 TEST workouts; the library has the 5 real ones, the calendar is clean. **Test matrix T1–T8 done.** Next: 0.8 findings summary + backlog, update the master plan.
+- **2026-12-06** — Watch copies of the TEST workouts survived the library delete, a sync and a restart; Ksenia deleted them on the watch. 0.8 done: summary + Phase 5 backlog in the findings doc, master plan updated, `AGENTS.md` Status/limits updated. **Phase 0 complete.** Still open from the 0.3 practice step and the review: #4 (stale `AGENTS.md` upstream sections), #6, #9, #10. Next: Phase 1 (Docker + HTTP), after the claude.ai connector auth check.
 
 ## What the repo already gives us (checked 2026-11-27)
 - Workout builder tools in `src/garmin_mcp/workout_builders.py`: `create_run_workout`, `create_run_interval_workout`, `create_walk_run_workout`, `create_z2_walk_workout`, `create_strength_workout`, `schedule_week`.
 - Lower-level tools in `workouts.py` / `devices.py`: `upload_workout` (raw Garmin JSON), `schedule_workout`, `delete_workout` (two-step confirm), `push_workout_to_device`.
-- **Builders are time + heart-rate based only.** No distance steps, no pace targets. "8 km easy at 6:00/km" has to go through raw `upload_workout`. The `create_run_workout` warm-up/cool-down are *walks*.
+- **Builders are time + heart-rate based only.** No distance steps, no pace targets. "8 km easy at 6:00/km" has to go through raw `upload_workout`. The `create_run_workout` docstring calls warm-up/cool-down *walks*, but T1 showed they are normal warm-up/cool-down steps.
 - **Strength:** exercise names are kept only if they match Garmin's exercise keys (`Exercises.json`); other names are accepted but stored empty (text survives in the step description). `category` must be a valid Garmin category or omitted.
 - `GARMIN_TOOL_PROFILE=workouts` limits the server to 26 workout/calendar tools (default is 155). **It does not include `push_workout_to_device`** — added via `GARMIN_ENABLED_TOOLS=push_workout_to_device` → 27 tools.
 - Upstream `.gitignore` ignores `.mcp.json` (removed in the fork) and `docs/*` (that's why plans and findings live in `claude_plans/`).
@@ -34,7 +35,7 @@ Part of the master plan: `claude_plans/implementation-plan.md`.
 ## Steps
 
 ### 0.1 Prerequisites (laptop)
-- [ ] git, GitHub account
+- [x] git, GitHub account
 - [x] `uv` (brings Python 3.12)
 - [x] Node.js (for MCP Inspector via `npx`)
 - [x] Claude Code CLI
@@ -70,6 +71,7 @@ Part of the master plan: `claude_plans/implementation-plan.md`.
 
 ### 0.7 Test matrix (natural-language prompts → check app → sync → check watch)
 Prefix every test workout name with `TEST ` so cleanup is easy.
+**Done 2026-11-29 – 12-06, all T1–T8 run. Results: `claude_plans/phase-0-findings.md`.**
 
 | # | Prompt (example) | Expected tool | Check on watch |
 |---|---|---|---|
@@ -83,21 +85,22 @@ Prefix every test workout name with `TEST ` so cleanup is easy.
 | T8 | "Delete all TEST workouts" | `delete_workout(s)` with confirm | confirm gate works, calendar is clean |
 
 ### 0.8 Write down findings
-- [ ] `claude_plans/phase-0-findings.md`: what worked, what didn't, notes per test.
-- [ ] Turn gaps into a backlog for Phase 5 — likely candidates:
+- [x] `claude_plans/phase-0-findings.md`: what worked, what didn't, notes per test (summary at the top).
+- [x] Turn gaps into a backlog for Phase 5 (in the findings doc and the master plan). First guesses were:
   - builder for distance/pace-based runs
   - exercise-name → Garmin key lookup for strength (so "back squat" maps to `SQUAT / BARBELL_BACK_SQUAT`)
   - your personal training context (zones, paces, equipment) as a Claude skill
-- [ ] Update the master plan with anything that changes Phases 1–4.
+- [x] Update the master plan with anything that changes Phases 1–4 (2026-12-06).
 
-## Exit criteria
-- T1, T2, T4 (or T5), T6 visible and usable on the watch.
-- Known answer for T3 (works via raw JSON, or needs a new builder).
-- `AGENTS.md` + `CLAUDE.md` shim + `.mcp.json` committed on `phase-0` branch; tests green on the Mac.
-- Findings doc written; no test workouts left in Garmin Connect.
+## Exit criteria — ✅ met 2026-12-06
+- [x] T1, T2, T4 (or T5), T6 visible and usable on the watch.
+- [x] Known answer for T3: works via raw JSON; a builder is in the backlog.
+- [x] `AGENTS.md` + `CLAUDE.md` shim + `.mcp.json` committed on `phase-0` branch; tests green on the Mac.
+- [x] Findings doc written; no test workouts left in Garmin Connect (or on the watch).
 
 ## Risks / gotchas
 - uv may pick the newest installed Python (3.15 here); keep `.python-version` at 3.12 or native deps fail to build.
 - MFA or Garmin rate-limiting during login → retry later, don't loop.
 - `garminconnect` is an unofficial API; a 4xx on upload may mean Garmin changed something — check upstream issues.
 - Strength exercises without a valid Garmin key show as unnamed steps on the watch.
+- Deleting a workout in Garmin Connect does **not** remove a copy that was pushed to the watch; delete it on the watch.
