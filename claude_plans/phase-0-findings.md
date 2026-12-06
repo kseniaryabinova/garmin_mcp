@@ -12,7 +12,7 @@ Garmin HR zones used: DEFAULT profile, HR_MAX method, max 190 → Z1 95–113, *
 | T3 | 8 km at 6:00–6:30 /km | raw `upload_workout` | ✅ pass (2026-11-29) | Works via raw JSON; no builder needed for Phase 0 |
 | T4 | Strength, free-text names | `create_strength_workout` | ⚠️ structure ok, names lost (2026-11-29/12-06) | Names `--`, no weight, rest shown as a timed exercise |
 | T5 | Strength, Garmin exercise keys | T5a `create_strength_workout` / T5b raw `upload_workout` | ✅ pass (2026-12-06) | Keys work in both; only raw gives real rest + weight |
-| T6 | Scheduling | `schedule_workout` / `schedule_week` | — | |
+| T6 | Scheduling | `schedule_workout` | ✅ pass (2026-12-06) | Both visible in the app calendar and on the watch |
 | T7 | Push to watch | `push_workout_to_device` | — | |
 | T8 | Delete all TEST workouts | `delete_workout(s)` | — | |
 
@@ -60,6 +60,14 @@ Garmin HR zones used: DEFAULT profile, HR_MAX method, max 190 → Z1 95–113, *
   Watch: proper rest screen ✅, 60 kg shown ✅.
 - Both on the watch: the exercise name shows only **before** the set. During the set the watch shows reps, set number, HR and the next step name. Probably normal Forerunner strength UI (to confirm: start the app-built "Legs" workout and compare). No animation was mentioned.
 - **Conclusion:** T5b is the target format. Fixing `create_strength_workout` needs: (1) rest steps → `stepTypeId 5 "rest"`; (2) optional `weight_kg` per exercise; (3) no per-step description when a valid key is given (or a human one); (4) ideally name → key lookup against Garmin's catalogue, so Claude can pass "back squat".
+
+## T6 — scheduling
+- Prompt: "Schedule TEST T1 for tomorrow and TEST T5b for next Sunday" (sent on Sunday 2026-12-06).
+- Claude checked the weekday with `date` first ("next Sunday" said on a Sunday = +7 days), then called `schedule_workout(1777291218, "2026-12-07")` and `schedule_workout(1784857444, "2026-12-13")`, and confirmed with `get_scheduled_workouts`.
+- Calendar entry ids (needed for cleanup): `1863917390` (T1, 12-07), `1863917463` (T5b, 12-13).
+- App calendar ✅. Watch: both scheduled workouts visible after sync, including the one 7 days ahead ✅.
+- Note: relative dates ("tomorrow", "next Sunday") depend on Claude knowing today's date and weekday. On the phone (Phase 4) Claude must get this right too, so it's worth adding the date rule to the training-context skill.
+- `schedule_week` not tested (not needed for Phase 0).
 
 ## Reference: how Garmin stores a real strength workout ("Legs", id `1762443194`, made in the Garmin app)
 - The summary `get_workout_by_id` (no `raw`) already shows `category`, `exercise_name`, `weight_value`/`weight_unit`, so `raw=true` isn't needed for this.
