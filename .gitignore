@@ -8,6 +8,7 @@ __pycache__/
 dist/
 build/
 *.egg
+.idea
 
 # Virtual environments
 .env
@@ -16,10 +17,12 @@ build/
 *.log
 .DS_Store
 .claude.md
-.mcp.json
 docs/*
 .gitignore
 playground/*
 scratch/*
 tests/fixtures/captured/*
 !tests/fixtures/captured/poc_walk_run.json
+
+# Garmin exercise name dump (Garmin data, local only)
+exercises.txt
