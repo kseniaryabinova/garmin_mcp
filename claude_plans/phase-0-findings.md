@@ -13,7 +13,7 @@ Garmin HR zones used: DEFAULT profile, HR_MAX method, max 190 → Z1 95–113, *
 | T4 | Strength, free-text names | `create_strength_workout` | ⚠️ structure ok, names lost (2026-11-29/12-06) | Names `--`, no weight, rest shown as a timed exercise |
 | T5 | Strength, Garmin exercise keys | T5a `create_strength_workout` / T5b raw `upload_workout` | ✅ pass (2026-12-06) | Keys work in both; only raw gives real rest + weight |
 | T6 | Scheduling | `schedule_workout` | ✅ pass (2026-12-06) | Both visible in the app calendar and on the watch |
-| T7 | Push to watch | `push_workout_to_device` | — | |
+| T7 | Push to watch | `push_workout_to_device` | ✅ pass (2026-12-06) | Arrived once after sync |
 | T8 | Delete all TEST workouts | `delete_workout(s)` | — | |
 
 ## T1 — easy run
@@ -68,6 +68,12 @@ Garmin HR zones used: DEFAULT profile, HR_MAX method, max 190 → Z1 95–113, *
 - App calendar ✅. Watch: both scheduled workouts visible after sync, including the one 7 days ahead ✅.
 - Note: relative dates ("tomorrow", "next Sunday") depend on Claude knowing today's date and weekday. On the phone (Phase 4) Claude must get this right too, so it's worth adding the date rule to the training-context skill.
 - `schedule_week` not tested (not needed for Phase 0).
+
+## T7 — push to watch
+- Prompt: "Send TEST T2 to my watch". Before the test, Ksenia deleted T2 from the watch (it was sent earlier via the app's "Send to Device"), so the arrival proves the tool worked.
+- Claude called `push_workout_to_device(workout_id=1777307608)` without `device_id` → default = most recently used device, `3649922844` (the Forerunner). `get_devices` is not in the workouts profile, so the device can't be listed.
+- Watch: T2 back under Workouts after sync, exactly **once** ✅. The tool warns that each call queues another copy, so it should be called only once per workout.
+- Note: scheduled workouts (T6) reach the watch without a push. The push is only needed for unscheduled library workouts.
 
 ## Reference: how Garmin stores a real strength workout ("Legs", id `1762443194`, made in the Garmin app)
 - The summary `get_workout_by_id` (no `raw`) already shows `category`, `exercise_name`, `weight_value`/`weight_unit`, so `raw=true` isn't needed for this.

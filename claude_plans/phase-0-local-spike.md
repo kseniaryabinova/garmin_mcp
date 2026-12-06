@@ -19,6 +19,7 @@ Part of the master plan: `claude_plans/implementation-plan.md`.
 - **2026-11-29 / 12-06** — T4 ⚠️ (workout `1777363833`): structure fine; names dropped (`--`), no weight field, rest shown as a timed exercise (builder uses `recovery`, not `rest`). Read `Legs` for the reference format; keys checked in Garmin's catalogue. Next: T5.
 - **2026-12-06** — T5 ✅: T5a builder + keys (`1784856906`): names fine, rest/weight still wrong. T5b raw (`1784857444`): names, real rest, 60 kg all correct on the app and watch → target format for a Phase 5 builder fix. Next: T6 (scheduling).
 - **2026-12-06** — T6 ✅: T1 → 12-07, T5b → 12-13 (calendar entries `1863917390`, `1863917463`); visible in the app and on the watch. Next: T7 (push to device).
+- **2026-12-06** — T7 ✅: `push_workout_to_device` (default device `3649922844`) put T2 back on the watch once after sync. Next: T8 (cleanup).
 
 ## What the repo already gives us (checked 2026-11-27)
 - Workout builder tools in `src/garmin_mcp/workout_builders.py`: `create_run_workout`, `create_run_interval_workout`, `create_walk_run_workout`, `create_z2_walk_workout`, `create_strength_workout`, `schedule_week`.
