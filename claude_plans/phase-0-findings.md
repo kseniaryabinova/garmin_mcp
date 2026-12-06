@@ -14,7 +14,7 @@ Garmin HR zones used: DEFAULT profile, HR_MAX method, max 190 → Z1 95–113, *
 | T5 | Strength, Garmin exercise keys | T5a `create_strength_workout` / T5b raw `upload_workout` | ✅ pass (2026-12-06) | Keys work in both; only raw gives real rest + weight |
 | T6 | Scheduling | `schedule_workout` | ✅ pass (2026-12-06) | Both visible in the app calendar and on the watch |
 | T7 | Push to watch | `push_workout_to_device` | ✅ pass (2026-12-06) | Arrived once after sync |
-| T8 | Delete all TEST workouts | `delete_workout(s)` | — | |
+| T8 | Delete all TEST workouts | `unschedule_workouts` + `delete_workouts` | ✅ pass (2026-12-06) | Confirm gate works; library + calendar clean |
 
 ## T1 — easy run
 - Prompt: "Create a TEST workout: 40 min easy run in Z2, 5 min warm-up, 5 min cool-down"
@@ -74,6 +74,16 @@ Garmin HR zones used: DEFAULT profile, HR_MAX method, max 190 → Z1 95–113, *
 - Claude called `push_workout_to_device(workout_id=1777307608)` without `device_id` → default = most recently used device, `3649922844` (the Forerunner). `get_devices` is not in the workouts profile, so the device can't be listed.
 - Watch: T2 back under Workouts after sync, exactly **once** ✅. The tool warns that each call queues another copy, so it should be called only once per workout.
 - Note: scheduled workouts (T6) reach the watch without a push. The push is only needed for unscheduled library workouts.
+
+## T8 — cleanup
+- Prompt: "Delete all TEST workouts"
+- Before the prompt, Claude listed the library (11 workouts: 6 `TEST `, 5 real) and showed the plan.
+- 1) `unschedule_workouts([1863917390, 1863917463])` → 2/2 calendar entries removed (done first, so no orphaned calendar entries).
+  2) `delete_workouts([6 ids])` **without** `confirm` → `needs_confirmation` + preview, nothing deleted ✅ (confirm gate works).
+  3) Same call with `confirm=true` → 6/6 deleted.
+  4) Check: `get_workouts` → only the 5 real workouts left; `get_scheduled_workouts` 2026-11-29…12-31 → empty ✅.
+- Open: whether the Claude Code `ask` rules prompted for these calls (`settings.local.json` has "always allow" entries for some write tools, added via the prompt during T1–T5). Check how project `ask` and local `allow` combine.
+- Copies already on the watch go away after a sync or by deleting them on the watch.
 
 ## Reference: how Garmin stores a real strength workout ("Legs", id `1762443194`, made in the Garmin app)
 - The summary `get_workout_by_id` (no `raw`) already shows `category`, `exercise_name`, `weight_value`/`weight_unit`, so `raw=true` isn't needed for this.
