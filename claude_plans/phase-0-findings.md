@@ -14,7 +14,7 @@ Garmin HR zones used: DEFAULT profile, HR_MAX method, max 190 → Z1 95–113, *
 | T5 | Strength, Garmin exercise keys | T5a `create_strength_workout` / T5b raw `upload_workout` | ✅ pass (2026-12-06) | Keys work in both; only raw gives real rest + weight |
 | T6 | Scheduling | `schedule_workout` | ✅ pass (2026-12-06) | Both visible in the app calendar and on the watch |
 | T7 | Push to watch | `push_workout_to_device` | ✅ pass (2026-12-06) | Arrived once after sync |
-| T8 | Delete all TEST workouts | `unschedule_workouts` + `delete_workouts` | ✅ pass (2026-12-06) | Confirm gate works; library + calendar clean |
+| T8 | Delete all TEST workouts | `unschedule_workouts` + `delete_workouts` | ✅ pass (2026-12-06) | Confirm gate works; library + calendar clean; watch copies stay (manual delete) |
 
 ## T1 — easy run
 - Prompt: "Create a TEST workout: 40 min easy run in Z2, 5 min warm-up, 5 min cool-down"
@@ -83,7 +83,7 @@ Garmin HR zones used: DEFAULT profile, HR_MAX method, max 190 → Z1 95–113, *
   3) Same call with `confirm=true` → 6/6 deleted.
   4) Check: `get_workouts` → only the 5 real workouts left; `get_scheduled_workouts` 2026-11-29…12-31 → empty ✅.
 - Open: whether the Claude Code `ask` rules prompted for these calls (`settings.local.json` has "always allow" entries for some write tools, added via the prompt during T1–T5). Check how project `ask` and local `allow` combine.
-- **Watch copies are NOT removed** by deleting from the Garmin Connect library: the app shows them gone, but the watch still lists the TEST workouts (sent earlier via "Send to Device" / push). Effect of a further sync: pending. Otherwise delete them on the watch by hand. Implication: `delete_workouts` cleans the library and calendar only, not the device.
+- **Watch copies are NOT removed** by deleting from the Garmin Connect library: the app shows them gone, but the watch still lists the TEST workouts (sent earlier via "Send to Device" / push). Still there after a sync **and** a watch restart (2026-12-06), so they must be deleted on the watch by hand. Implication: `delete_workouts` cleans the library and calendar only, not the device.
 
 ## Reference: how Garmin stores a real strength workout ("Legs", id `1762443194`, made in the Garmin app)
 - The summary `get_workout_by_id` (no `raw`) already shows `category`, `exercise_name`, `weight_value`/`weight_unit`, so `raw=true` isn't needed for this.
