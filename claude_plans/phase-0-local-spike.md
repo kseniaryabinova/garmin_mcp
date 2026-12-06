@@ -22,6 +22,7 @@ Part of the master plan: `claude_plans/implementation-plan.md`.
 - **2026-12-06** — T7 ✅: `push_workout_to_device` (default device `3649922844`) put T2 back on the watch once after sync. Next: T8 (cleanup).
 - **2026-12-06** — T8 ✅: unscheduled 2 calendar entries, previewed then deleted the 6 TEST workouts; the library has the 5 real ones, the calendar is clean. **Test matrix T1–T8 done.** Next: 0.8 findings summary + backlog, update the master plan.
 - **2026-12-06** — Watch copies of the TEST workouts survived the library delete, a sync and a restart; Ksenia deleted them on the watch. 0.8 done: summary + Phase 5 backlog in the findings doc, master plan updated, `AGENTS.md` Status/limits updated. **Phase 0 complete.** Still open from the 0.3 practice step and the review: #4 (stale `AGENTS.md` upstream sections), #6, #9, #10. Next: Phase 1 (Docker + HTTP), after the claude.ai connector auth check.
+- **2026-12-06** — Connector auth check done (Phase 1 step 0): claude.ai connectors support a static `Authorization: Bearer` header on Pro/Max → Phase 2 uses the built-in `GARMIN_MCP_HTTP_TOKEN`. Master plan updated. Docker on the Mac is broken (CLI 20.10, `docker info` panics); Ksenia is fixing it. Next: Phase 1 plan doc + Docker/compose changes.
 
 ## What the repo already gives us (checked 2026-11-27)
 - Workout builder tools in `src/garmin_mcp/workout_builders.py`: `create_run_workout`, `create_run_interval_workout`, `create_walk_run_workout`, `create_z2_walk_workout`, `create_strength_workout`, `schedule_week`.

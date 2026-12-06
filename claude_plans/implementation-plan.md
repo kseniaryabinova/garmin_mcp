@@ -26,7 +26,7 @@ Fork, `uv sync`, tests green; `AGENTS.md` + shim; `garmin-mcp-auth` locally; ins
 **Status: ✅ done 2026-12-06.** T1–T8 passed (`claude_plans/phase-0-findings.md`). Key results: time/HR runs work with the builders; distance/pace works via raw `upload_workout`; strength needs Garmin exercise keys, and only raw JSON gets real rest steps + weight; scheduling reaches the watch by itself; a pushed workout stays on the watch after a library delete. Python pinned to 3.12 (`.python-version`); `.claude/settings.json` denies token reads and asks before write tools.
 
 ## Phase 1 — HTTP mode in Docker, locally · ~1 evening
-0. **Before Phase 1 (moved up from Phase 2):** check what auth a claude.ai custom connector supports. Claude's (unverified) understanding: OAuth or authless only, no static `Authorization` header. If so, option A in Phase 2 is out, which changes the Docker/Caddy setup.
+0. ✅ **Connector auth check (done 2026-12-06):** claude.ai custom connectors **can send a static `Authorization: Bearer` header** on all plans incl. Pro/Max (official docs: https://claude.com/docs/connectors/custom/remote-mcp). → **Phase 2 = option A** (built-in `GARMIN_MCP_HTTP_TOKEN`). Claude's earlier guess ("OAuth/authless only") was wrong; older GitHub issues #112/#693 predate the feature.
 1. Use/adapt the repo's `Dockerfile` + `docker-compose.yml`; env: `GARMIN_MCP_TRANSPORT=streamable-http`, `GARMIN_MCP_STATELESS_HTTP=true` (avoids "session not found" after idle in claude.ai), `GARMIN_TOOL_PROFILE=workouts`. Garmin tokens mounted as a volume (not baked into the image).
 2. Test with MCP Inspector against `http://localhost:8000/mcp`; check `/healthz` and `/readyz`.
 
@@ -36,9 +36,9 @@ Keep the image's Python (3.12) and `.python-version` in step.
 
 ## Phase 2 — Access protection · ~1 evening
 The server has a built-in bearer token (`GARMIN_MCP_HTTP_TOKEN`, constant-time check; `/healthz` and `/readyz` stay open).
-1. **First verify** what auth a claude.ai custom connector can send (custom `Authorization` header? OAuth only? authless only?). Now scheduled as step 0 of Phase 1.
+1. ✅ Verified 2026-12-06: the connector dialog supports **API key → Send as "Authorization: Bearer"** (enter the token alone), or a raw request header (enter `Bearer <token>`; Claude adds no prefix). Max 4 headers; header names must be approved by Anthropic; auth can't be edited later (remove and re-add). Requests come from Anthropic's cloud → server must be public HTTPS on port 443. Streamable HTTP is the default (`/sse` URLs switch to SSE).
 2. Then pick:
-   - **A:** built-in bearer token, if the connector can send the header.
+   - **A (chosen):** built-in bearer token. The connector can send the header.
    - **B:** secret URL path (Caddy or Tailscale serve path) if the connector can only do authless URLs — optionally combined with the token on the inside.
    - **C (learning-heavy, later):** OAuth in the fork.
 
@@ -60,7 +60,7 @@ Note: Tailscale Funnel only serves ports 443, 8443 and 10000; with option B, Cad
 ## Phase 4 — Connect Claude · ~30 min
 1. claude.ai → Settings → Connectors → add custom connector.
 1b. Training-context instructions (moved up from Phase 5): HR zones (Z2 114–132), paces, equipment, preferred exercises with Garmin keys, today's date/weekday for relative dates, prefer scheduling over pushing. Cheap, and it makes short phone prompts work.
-2. Test from the phone app: "Tomorrow 40 min easy Z2", "Upper-body strength, 40 min".
+2. Check that the connector shows up in the phone app (the docs don't say). Test from the phone app: "Tomorrow 40 min easy Z2", "Upper-body strength, 40 min".
 3. Verify on the watch.
 
 **Exit criteria:** full chat → watch flow from the phone.
@@ -86,14 +86,15 @@ Backlog from Phase 0 findings (details and order: `claude_plans/phase-0-findings
 | Decision | Options | Default |
 |---|---|---|
 | Hosting | Oracle Free / home PC / Raspberry Pi | Oracle Free |
-| Auth | Built-in bearer token / secret path / OAuth in fork | Decide after checking claude.ai connector auth (Phase 2) |
+| Auth | Built-in bearer token / secret path / OAuth in fork | **Built-in bearer token** (connector supports static headers, checked 2026-12-06) |
 | Fork vs upstream | Fork / use as-is | Fork |
 | CLAUDE.md shim | `@AGENTS.md` import / symlink | Import |
 
 ## Risks to check early
 - ~~Strength exercise names only stick if they match Garmin's keys → verify in Phase 0.~~ Confirmed (T4/T5): keys needed; lookup in the Phase 5 backlog.
 - ~~Builders lack pace/distance targets → raw `upload_workout` or a new builder.~~ Confirmed (T3): raw JSON works; builder in the Phase 5 backlog.
-- claude.ai connector may not support custom headers → affects Phase 2 choice. **Check before Phase 1.**
+- ~~claude.ai connector may not support custom headers~~ Checked 2026-12-06: it does (API key / request header).
+- Not covered by the docs: whether a connector added on claude.ai web also appears in the phone app → check in Phase 4.
 - Garmin rate-limits logins (429 seen on 2026-11-29 for the mobile login); never retry logins in a loop.
 - Oracle may reclaim idle free VMs; ARM capacity sometimes unavailable at signup.
 - Garmin login rate limits / blocks from cloud IPs → authenticate locally.
