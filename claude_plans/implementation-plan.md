@@ -26,11 +26,12 @@ Fork, `uv sync`, tests green; `AGENTS.md` + shim; `garmin-mcp-auth` locally; ins
 **Status: ✅ done 2026-12-06.** T1–T8 passed (`claude_plans/phase-0-findings.md`). Key results: time/HR runs work with the builders; distance/pace works via raw `upload_workout`; strength needs Garmin exercise keys, and only raw JSON gets real rest steps + weight; scheduling reaches the watch by itself; a pushed workout stays on the watch after a library delete. Python pinned to 3.12 (`.python-version`); `.claude/settings.json` denies token reads and asks before write tools.
 
 ## Phase 1 — HTTP mode in Docker, locally · ~1 evening
+→ Detailed plan: `claude_plans/phase-1-docker-http.md`
 0. ✅ **Connector auth check (done 2026-12-06):** claude.ai custom connectors **can send a static `Authorization: Bearer` header** on all plans incl. Pro/Max (official docs: https://claude.com/docs/connectors/custom/remote-mcp). → **Phase 2 = option A** (built-in `GARMIN_MCP_HTTP_TOKEN`). Claude's earlier guess ("OAuth/authless only") was wrong; older GitHub issues #112/#693 predate the feature.
 1. Use/adapt the repo's `Dockerfile` + `docker-compose.yml`; env: `GARMIN_MCP_TRANSPORT=streamable-http`, `GARMIN_MCP_STATELESS_HTTP=true` (avoids "session not found" after idle in claude.ai), `GARMIN_TOOL_PROFILE=workouts`. Garmin tokens mounted as a volume (not baked into the image).
 2. Test with MCP Inspector against `http://localhost:8000/mcp`; check `/healthz` and `/readyz`.
 
-**Exit criteria:** Inspector lists tools and can create a workout over HTTP; Garmin tokens are mounted read-only and never appear in logs or the image.
+**Exit criteria:** Inspector lists tools and can create a workout over HTTP; Garmin tokens live in a writable Docker volume (garminconnect writes refreshed tokens back, so read-only would lose refreshes) and never appear in logs, git or the image.
 Keep the image's Python (3.12) and `.python-version` in step.
 **Agentic practice:** plan mode before Claude Code edits compose; add Docker commands to `AGENTS.md`.
 
