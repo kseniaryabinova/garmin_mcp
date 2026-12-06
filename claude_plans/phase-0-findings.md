@@ -11,7 +11,7 @@ Garmin HR zones used: DEFAULT profile, HR_MAX method, max 190 → Z1 95–113, *
 | T2 | 6×20 s strides | `create_run_interval_workout` | ✅ pass (2026-11-29) | Builder forces an HR target on reps → see below |
 | T3 | 8 km at 6:00–6:30 /km | raw `upload_workout` | ✅ pass (2026-11-29) | Works via raw JSON; no builder needed for Phase 0 |
 | T4 | Strength, free-text names | `create_strength_workout` | ⚠️ structure ok, names lost (2026-11-29/12-06) | Names `--`, no weight, rest shown as a timed exercise |
-| T5 | Strength, Garmin exercise keys | `create_strength_workout` | — | |
+| T5 | Strength, Garmin exercise keys | T5a `create_strength_workout` / T5b raw `upload_workout` | ✅ pass (2026-12-06) | Keys work in both; only raw gives real rest + weight |
 | T6 | Scheduling | `schedule_workout` / `schedule_week` | — | |
 | T7 | Push to watch | `push_workout_to_device` | — | |
 | T8 | Delete all TEST workouts | `delete_workout(s)` | — | |
@@ -49,6 +49,17 @@ Garmin HR zones used: DEFAULT profile, HR_MAX method, max 190 → Z1 95–113, *
 - **Gaps:** (1) free-text names are dropped → need Garmin category + key (T5); (2) `create_strength_workout` has **no weight field**. The 60 kg only survived because Claude put it into the name text.
 - Watch (2026-12-06): sets, reps and the 90 s timer work, and the description text shows. No exercise animation (expected without a Garmin key). **The rest step is not shown as rest but as an exercise with a timer.** Cause: the builder emits `stepTypeId 4 "recovery"` (a running step type); Garmin's strength rest is `stepTypeId 5 "rest"` (see the `upload_workout` docstring and the user's own "Legs" workout). → builder bug, upstream-fix candidate.
 - Note: `raw=true` read-backs are very long (all Garmin fields), so they cost a lot of context. Use them only when the summary isn't enough.
+
+## T5 — strength with Garmin exercise keys (two variants)
+- Prompt: "Create a TEST strength workout using Garmin exercise keys: 3×10 back squat 60 kg, 3×8 push-ups, 3×12 dumbbell row, 90 s rest. Do it both ways: with the builder (T5a) and with raw upload (T5b)"
+- **T5a** `create_strength_workout` with `name` = key and `category` (`SQUAT`/`BARBELL_BACK_SQUAT`, `PUSH_UP`/`PUSH_UP`, `ROW`/`DUMBBELL_ROW`) → id `1784856906`.
+  App: real names ✅ ("Barbell Back Squat", "Push-up", "Dumbbell Row"), but the description line shows the raw key ("BARBELL_BACK_SQUAT: 3 sets x 10 reps"), rest is "Recover --" (`recovery` step type), no weight.
+  Watch: rest = an exercise with timer + sets (same as T4).
+- **T5b** raw `upload_workout`, modelled on "Legs": 3 `RepeatGroupDTO` (stepTypeId 6, iterations condition 7), work step `stepTypeId 3` + reps condition 10 + `category`/`exerciseName`, squat with `weightValue: 60` + `weightUnit {unitId: 8, unitKey: "kilogram", factor: 1000}`, rest step **`stepTypeId 5 "rest"`** with time condition 90 s, depth-first `stepOrder` 1–9 → id `1784857444`.
+  App: looks like a natively built workout ✅: names, "10 reps • 60,0 kg", "Rest 1:30", no per-step description; also shows a muscle-map header.
+  Watch: proper rest screen ✅, 60 kg shown ✅.
+- Both on the watch: the exercise name shows only **before** the set. During the set the watch shows reps, set number, HR and the next step name. Probably normal Forerunner strength UI (to confirm: start the app-built "Legs" workout and compare). No animation was mentioned.
+- **Conclusion:** T5b is the target format. Fixing `create_strength_workout` needs: (1) rest steps → `stepTypeId 5 "rest"`; (2) optional `weight_kg` per exercise; (3) no per-step description when a valid key is given (or a human one); (4) ideally name → key lookup against Garmin's catalogue, so Claude can pass "back squat".
 
 ## Reference: how Garmin stores a real strength workout ("Legs", id `1762443194`, made in the Garmin app)
 - The summary `get_workout_by_id` (no `raw`) already shows `category`, `exercise_name`, `weight_value`/`weight_unit`, so `raw=true` isn't needed for this.
