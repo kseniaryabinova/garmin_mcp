@@ -10,7 +10,7 @@ Personal fork of [Taxuspt/garmin_mcp](https://github.com/Taxuspt/garmin_mcp) (re
 
 **Purpose:** describe a workout in natural language in a Claude chat (including the phone app) -> Claude calls this MCP -> the workout is created in Garmin Connect -> it syncs to the watch (Forerunner). It is also a learning project for agentic coding.
 
-**Status:** Phase 0 (local spike, stdio MCP on the laptop) done 2026-12-06: test matrix T1–T8 passed, see `claude_plans/phase-0-findings.md`. Next: Phase 1 (Docker + HTTP). Auth decided: built-in bearer token (claude.ai connectors support a static `Authorization` header). Later: auth, hosting, claude.ai custom connector.
+**Status:** Phase 0 (local spike, stdio MCP on the laptop) done 2026-12-06: test matrix T1–T8 passed, see `claude_plans/phase-0-findings.md`. Next: Phase 1 (Docker + HTTP), plan ready in `claude_plans/phase-1-docker-http.md` (start in plan mode, on a new `phase-1` branch). Auth decided: built-in bearer token (claude.ai connectors support a static `Authorization` header). Later: auth, hosting, claude.ai custom connector.
 
 **Plans & progress:** `claude_plans/` (master plan, per-phase plans with progress logs, findings, reviews). Start of a session: read the master plan + current phase doc. End of a session: update the phase progress log and this Status line, then commit. See `claude_plans/README.md`.
 
