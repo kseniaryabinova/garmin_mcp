@@ -62,7 +62,7 @@ Note: Tailscale Funnel only serves ports 443, 8443 and 10000; with option B, Cad
 **Exit criteria:** Inspector from another network reaches the endpoint, with auth.
 
 ## Phase 4 — Connect Claude · ~30 min
-**Status: steps 1 + 2 done 2026-12-07** (via the Mac Funnel URL): connector added on claude.ai web, "list my workouts" works on web and phone. Open: 1b, 3. Details: progress log in `claude_plans/phase-2-3-public-https.md`.
+**Status: exit criteria met 2026-12-07** (via the Mac Funnel URL): connector added on claude.ai web, works on web and phone; a workout requested from the phone reached the watch. Open: 1b (training-context instructions). Details: progress log in `claude_plans/phase-2-3-public-https.md`.
 1. claude.ai → Settings → Plugins → Connectors → Browse plugins → add custom connector.
 1b. Training-context instructions (moved up from Phase 5): HR zones (Z2 114–132), paces, equipment, preferred exercises with Garmin keys, today's date/weekday for relative dates, prefer scheduling over pushing. Cheap, and it makes short phone prompts work.
 2. Check that the connector shows up in the phone app (the docs don't say). Test from the phone app: "Tomorrow 40 min easy Z2", "Upper-body strength, 40 min".
