@@ -10,6 +10,7 @@ Phase 2's main decision (auth) is already made and done: the built-in bearer tok
 
 ## Progress log
 - **2026-12-07** — Plan written. Checked: the MCP SDK (mcp 1.28.1) turns on DNS-rebinding protection (a `Host` header allowlist of `127.0.0.1`/`localhost`) only when the server binds a loopback address. The container binds `0.0.0.0`, so requests with `Host: <name>.ts.net` pass. Don't run the server natively with `GARMIN_MCP_HOST=127.0.0.1` behind Funnel: it would answer 421 "Invalid Host header".
+- **2026-12-07** — **2.1 done.** `.claude/hooks/block-secrets.sh` (PreToolUse on Bash + git pre-commit via `.githooks/`). Tested: 10 sample commands (secrets blocked, `.env.example` and normal adds allowed); a dummy `deploy/.env.test-hook` was blocked by the Claude hook on `git add -A` and by the git hook on `git commit`; dummy removed. Gotcha: the Claude hook reads the whole command text, so a heredoc containing `git add <secret>` lines is blocked too (harmless; write such test files with the Write tool). **2.2 done:** logs show the bearer-token line; `/.well-known/*`, `/register`, `/authorize`, `/token`, `POST /mcp` all 401 without the token; `/healthz`, `/readyz` 200; access logs = IP + path only → keep. Next: 3a (Ksenia installs Tailscale).
 
 ## Decisions
 | Topic | Decision | Why |
@@ -23,15 +24,15 @@ Phase 2's main decision (auth) is already made and done: the built-in bearer tok
 ## Steps
 
 ### 2.1 Commit guard hook (Claude Code agentic practice)
-- [ ] `.claude/hooks/block-secrets.sh` + a `PreToolUse` hook on `Bash` in `.claude/settings.json`: when the command is a `git commit` or `git add`, check the staged/added paths and **block** (exit 2 + message) if any matches `.env`, `*.env`, `deploy/.env`, `.garminconnect*`, `garmin_tokens.json`, `oauth*_token.json`. Allow `.env.example`.
-- [ ] Test: stage a dummy `deploy/.env.test-hook` → the hook blocks; `deploy/.env.example` → allowed; delete the dummy file.
-- [ ] Same rule in `AGENTS.md` (already there as text); mention the hook.
-- Optional, any tool: a git `pre-commit` hook with the same check (catches commits made outside Claude Code). Decide when doing 2.1.
+- [x] `.claude/hooks/block-secrets.sh` + a `PreToolUse` hook on `Bash` in `.claude/settings.json`: when the command is a `git commit` or `git add`, check the staged/added paths and **block** (exit 2 + message) if any matches `.env`, `*.env`, `deploy/.env`, `.garminconnect*`, `garmin_tokens.json`, `oauth*_token.json`. Allow `.env.example`.
+- [x] Test: stage a dummy `deploy/.env.test-hook` → the hook blocks; `deploy/.env.example` → allowed; delete the dummy file.
+- [x] Same rule in `AGENTS.md` (already there as text); mention the hook.
+- [x] Decided: also a git `pre-commit` hook (`.githooks/pre-commit`, same script with `--pre-commit`), enabled with `git config core.hooksPath .githooks`. It checks the real index, which the Claude hook can't see for `git add -A && git commit` in one command.
 
 ### 2.2 Exposure check (before going public)
-- [ ] Server logs show "HTTP requests must send 'Authorization: Bearer …'" (the token is set).
-- [ ] No `/.well-known/*` or `/register` endpoint answers without auth (seen in Phase 1: all 401).
-- [ ] Decide on log noise: uvicorn access logs show client IP + path only, no headers → OK to keep.
+- [x] Server logs show "HTTP requests must send 'Authorization: Bearer …'" (the token is set).
+- [x] No `/.well-known/*` or `/register` endpoint answers without auth (seen in Phase 1: all 401).
+- [x] Decide on log noise: uvicorn access logs show client IP + path only, no headers → OK to keep.
 
 ### 3a Funnel on the Mac (temporary public endpoint)
 - [ ] **Ksenia:** install Tailscale (Mac App Store or `brew install --cask tailscale`), log in, and in the admin console enable **MagicDNS**, **HTTPS certificates** and the **Funnel** node attribute (tailnet policy file).

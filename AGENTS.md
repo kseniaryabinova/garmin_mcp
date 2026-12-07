@@ -10,7 +10,7 @@ Personal fork of [Taxuspt/garmin_mcp](https://github.com/Taxuspt/garmin_mcp) (re
 
 **Purpose:** describe a workout in natural language in a Claude chat (including the phone app) -> Claude calls this MCP -> the workout is created in Garmin Connect -> it syncs to the watch (Forerunner). It is also a learning project for agentic coding.
 
-**Status:** Phase 0 (local spike, stdio MCP on the laptop) done 2026-12-06: test matrix T1–T8 passed, see `claude_plans/phase-0-findings.md`. Phase 1 (Docker + HTTP, branch `phase-1`) done 2026-12-07: the server runs in Docker on `localhost:8000/mcp` with the bearer token; tested with MCP Inspector, see `claude_plans/phase-1-docker-http.md`. Next: Phases 2 + 3 (commit-guard hook, Tailscale Funnel on the Mac, then an Oracle VM), plan ready in `claude_plans/phase-2-3-public-https.md` (branch `phase-2`). Auth decided: built-in bearer token (claude.ai connectors support a static `Authorization` header). Later: auth, hosting, claude.ai custom connector.
+**Status:** Phase 0 (local spike, stdio MCP on the laptop) done 2026-12-06: test matrix T1–T8 passed, see `claude_plans/phase-0-findings.md`. Phase 1 (Docker + HTTP, branch `phase-1`) done 2026-12-07: the server runs in Docker on `localhost:8000/mcp` with the bearer token; tested with MCP Inspector, see `claude_plans/phase-1-docker-http.md`. Phases 2 + 3 in progress (branch `phase-2`, plan `claude_plans/phase-2-3-public-https.md`): 2.1 commit-guard hook and 2.2 exposure check done 2026-12-07; next 3a Tailscale Funnel on the Mac, then 3b Oracle VM. Auth decided: built-in bearer token (claude.ai connectors support a static `Authorization` header). Later: auth, hosting, claude.ai custom connector.
 
 **Plans & progress:** `claude_plans/` (master plan, per-phase plans with progress logs, findings, reviews). Start of a session: read the master plan + current phase doc. End of a session: update the phase progress log and this Status line, then commit. See `claude_plans/README.md`.
 
@@ -36,6 +36,7 @@ curl -s localhost:8000/healthz; curl -s localhost:8000/readyz   # open probes; /
 ### Safety rules (all agents)
 
 - Never read, print, copy or commit Garmin tokens (`~/.garminconnect`, `GARMINTOKENS`), `.env`, passwords or MFA codes. Authentication (`garmin-mcp-auth`) is always done by the human.
+- Commit guard: `.claude/hooks/block-secrets.sh` blocks `git add`/`git commit` of `.env`/`*.env`/`.env.*` (except `.env.example`), `.garminconnect*`, `garmin_tokens.json`, `oauth*_token.json`. It runs as a Claude Code `PreToolUse` hook (`.claude/settings.json`) and as a git `pre-commit` hook for any tool. Enable the git hook once per clone: `git config core.hooksPath .githooks`. Don't bypass it (`--no-verify`); fix the staging instead.
 - Write tools (`upload_workout`, `create_*_workout`, `schedule_*`, `delete_*`, `push_workout_to_device`) act on the real Garmin account: use them only when the user asks.
 - Prefix test workouts with `TEST ` and delete them when the test is done.
 - Run `uv run pytest tests/unit tests/integration` (mocked API, no credentials) before committing code changes. Don't run `tests/e2e` unless asked: it uses the real account.

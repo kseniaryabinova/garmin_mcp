@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Refuse commits that stage .env files or Garmin tokens. Enable once per clone:
+#   git config core.hooksPath .githooks
+exec "$(git rev-parse --show-toplevel)/.claude/hooks/block-secrets.sh" --pre-commit
