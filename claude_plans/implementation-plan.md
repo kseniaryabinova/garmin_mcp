@@ -90,7 +90,7 @@ Backlog from Phase 0 findings (details and order: `claude_plans/phase-0-findings
 ## Open decisions
 | Decision | Options | Default |
 |---|---|---|
-| Hosting | Oracle Free / home PC / Raspberry Pi | Oracle Free |
+| Hosting | Oracle Free / GCP free e2-micro / home PC / Raspberry Pi | **GCP free e2-micro** (2026-12-07; Oracle signup refused) |
 | Auth | Built-in bearer token / secret path / OAuth in fork | **Built-in bearer token** (connector supports static headers, checked 2026-12-06) |
 | Fork vs upstream | Fork / use as-is | Fork |
 | CLAUDE.md shim | `@AGENTS.md` import / symlink | Import |
