@@ -26,3 +26,7 @@ tests/fixtures/captured/*
 
 # Garmin exercise name dump (Garmin data, local only)
 exercises.txt
+
+# Phase 1 Docker secrets (deploy/.env.example is committed)
+deploy/.env
+!deploy/.env.example

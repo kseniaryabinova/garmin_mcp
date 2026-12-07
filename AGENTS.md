@@ -10,11 +10,28 @@ Personal fork of [Taxuspt/garmin_mcp](https://github.com/Taxuspt/garmin_mcp) (re
 
 **Purpose:** describe a workout in natural language in a Claude chat (including the phone app) -> Claude calls this MCP -> the workout is created in Garmin Connect -> it syncs to the watch (Forerunner). It is also a learning project for agentic coding.
 
-**Status:** Phase 0 (local spike, stdio MCP on the laptop) done 2026-12-06: test matrix T1–T8 passed, see `claude_plans/phase-0-findings.md`. Next: Phase 1 (Docker + HTTP), plan ready in `claude_plans/phase-1-docker-http.md` (start in plan mode, on a new `phase-1` branch). Auth decided: built-in bearer token (claude.ai connectors support a static `Authorization` header). Later: auth, hosting, claude.ai custom connector.
+**Status:** Phase 0 (local spike, stdio MCP on the laptop) done 2026-12-06: test matrix T1–T8 passed, see `claude_plans/phase-0-findings.md`. Phase 1 (Docker + HTTP, branch `phase-1`) done 2026-12-07: the server runs in Docker on `localhost:8000/mcp` with the bearer token; tested with MCP Inspector, see `claude_plans/phase-1-docker-http.md`. Next: Phase 2/3 (public HTTPS hosting). Auth decided: built-in bearer token (claude.ai connectors support a static `Authorization` header). Later: auth, hosting, claude.ai custom connector.
 
 **Plans & progress:** `claude_plans/` (master plan, per-phase plans with progress logs, findings, reviews). Start of a session: read the master plan + current phase doc. End of a session: update the phase progress log and this Status line, then commit. See `claude_plans/README.md`.
 
 **How it is run here:** project-scoped `.mcp.json` starts `uv run garmin-mcp` with `GARMIN_TOOL_PROFILE=workouts` plus `GARMIN_ENABLED_TOOLS=push_workout_to_device` (27 workout/calendar tools instead of 155). Python is pinned to 3.12 (`.python-version`): uv would otherwise pick 3.15, where `pydantic-core` can't build. `.claude/settings.json` denies reading tokens/`.env` and asks before Garmin write tools.
+
+### Docker (HTTP mode, `deploy/`)
+
+Our image and compose file live in `deploy/`; upstream's root `Dockerfile` / `docker-compose.yml` are left untouched. Run from the repo root:
+
+```bash
+docker compose -f deploy/compose.yaml up -d --build   # build + start (needs deploy/.env)
+docker compose -f deploy/compose.yaml logs -f         # logs (token login, tool count)
+docker compose -f deploy/compose.yaml restart
+docker compose -f deploy/compose.yaml down            # stop; the garmin-tokens volume stays
+curl -s localhost:8000/healthz; curl -s localhost:8000/readyz   # open probes; /readyz 503 = Garmin login failed
+```
+
+- Serves `http://127.0.0.1:8000/mcp` (loopback only), 27 tools, stateless HTTP. Every request needs `Authorization: Bearer <GARMIN_MCP_HTTP_TOKEN>`; compose refuses to start without the token.
+- `deploy/.env` (gitignored, human-created from `deploy/.env.example`) holds the token. Agents must not read it.
+- Garmin tokens live in the named volume `garmin-tokens` (writable, owned by uid 10001). The human copies them in once (command in `claude_plans/phase-1-docker-http.md`, step 1.5); agents never do.
+- MCP Inspector v2: add the server (Streamable HTTP, URL above), then set the header under the server card's **Settings → Custom Headers**, not in **Edit**. Without it the Inspector falls back to OAuth discovery and shows "Dynamic Client Registration rejected (HTTP 401)".
 
 ### Safety rules (all agents)
 

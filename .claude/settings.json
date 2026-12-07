@@ -8,7 +8,9 @@
       "Read(./.env)",
       "Read(./.env.*)",
       "Edit(./.env)",
-      "Edit(./.env.*)"
+      "Edit(./.env.*)",
+      "Read(./deploy/.env)",
+      "Edit(./deploy/.env)"
     ],
     "ask": [
       "mcp__garmin__create_run_workout",

@@ -1,0 +1,25 @@
+# Garmin MCP over streamable HTTP, local only (Phase 1).
+#   docker compose -f deploy/compose.yaml up -d --build
+# Needs deploy/.env with GARMIN_MCP_HTTP_TOKEN (see .env.example) and Garmin tokens
+# copied into the garmin-tokens volume (see claude_plans/phase-1-docker-http.md, step 1.5).
+services:
+  garmin-mcp:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    image: garmin-mcp:local
+    environment:
+      GARMIN_MCP_STATELESS_HTTP: "true"
+      GARMIN_TOOL_PROFILE: workouts
+      GARMIN_ENABLED_TOOLS: push_workout_to_device
+      # Fail fast instead of serving an open endpoint when the token is missing.
+      GARMIN_MCP_HTTP_TOKEN: ${GARMIN_MCP_HTTP_TOKEN:?set GARMIN_MCP_HTTP_TOKEN in deploy/.env}
+    ports:
+      - "127.0.0.1:8000:8000"   # loopback only; not reachable from the LAN
+    volumes:
+      - garmin-tokens:/data/garminconnect   # writable: garminconnect saves refreshed tokens
+    restart: unless-stopped
+
+volumes:
+  garmin-tokens:
+    name: garmin-tokens
