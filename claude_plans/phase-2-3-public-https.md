@@ -16,6 +16,7 @@ Phase 2's main decision (auth) is already made and done: the built-in bearer tok
 - **2026-12-07** — **Phase 4 step 3 done:** a workout requested from the phone app (claude.ai connector → Funnel → Mac container) was scheduled and showed up on the watch. Full chat → watch flow works. Open: Phase 4 step 1b (training-context instructions), then 3b Oracle VM.
 - **2026-12-07** — **Hosting switched from Oracle to Google Cloud.** Oracle signup was refused ("couldn't complete your registration"; no VPN/proxy active, IP = home DSL Berlin, cause unknown). Chose GCP **free tier e2-micro** (us-central1-c, 1 GB RAM, x86_64, Ubuntu 24.04, 30 GB `pd-standard`, ephemeral external IPv4, Standard provisioning, no Ops Agent, no snapshots). Gotchas in the create form: defaults are e2-medium + **balanced** disk (billed); "Spot" had to be switched to Standard; automatic restart was off. The estimate never shows the free tier. Open question: whether the in-use external IPv4 (~$3.65/mo) is covered → check **Billing → Reports** after 2–3 days (account is on the free trial, so no real charge until upgraded).
 - **2026-12-07** — **3b on the GCP VM done up to the connector switch.** apt upgrade (unattended-upgrades already on); **2 GB swap** + `vm.swappiness=10`; Docker 29.10 from Docker's apt repo, user in `docker` group, json-file log rotation (10m×3). `git clone` of `main` over HTTPS (repo public), `core.hooksPath .githooks`. Image built **on the VM** (x86; 2m17s, fine with swap) instead of cross-building on the Mac: no registry needed, updates stay `git pull && compose up -d --build`. Tailscale 1.106.4, node `garmin-mcp`, key expiry disabled. Ksenia created a **new** token on the VM (generated there, never shown) and copied the Garmin tokens via tar-over-ssh into `~/gc-import` (umask 077) → `garmin-tokens` volume → folder deleted. Container healthy; Garmin token login works from the GCP IP. `tailscale funnel --bg 8000` → `https://garmin-mcp.taila84488.ts.net/`: valid cert, `/healthz` 200, `/readyz` ready, `POST /mcp` + `/.well-known/*` 401. Listening: only sshd on public interfaces, 8000 on loopback. SSH over the tailnet works. **Reboot test passed** (container + Funnel back, `/readyz` ready ~15 s after boot). Note: the first `sudo systemctl reboot` over SSH took a while to start; a second call said "already in progress". Next: GCP firewall cleanup, connector switch, Mac Funnel off.
+- **2026-12-07** — **Phases 2 + 3 done.** Connector removed + re-added with `https://garmin-mcp.taila84488.ts.net/mcp` and the VM token; calls arrive on the VM (200/202; 401s and 400s again only around adding the connector). Mac Funnel off, Mac container down. GCP firewall: `default-allow-rdp` deleted, `default-allow-ssh` limited to `35.235.240.0/20` (browser-SSH fallback); checked from the Mac: public 22 and 3389 filtered, SSH over the tailnet works (`~/.ssh/config` `garmin-vm` → `garmin-mcp.taila84488.ts.net`). Ops notes in `AGENTS.md`. Open: GCP **Billing → Reports** after 2–3 days (external IPv4 covered or not?).
 
 ## Decisions
 | Topic | Decision | Why |
@@ -48,20 +49,20 @@ Phase 2's main decision (auth) is already made and done: the built-in bearer tok
 - Limits: works only while the Mac is awake and Docker is running. Turn off with `tailscale funnel --bg 8000 off` (or `tailscale funnel reset`) when not testing.
 
 ### 3b Permanent VM (done on **Google Cloud free tier e2-micro** instead of Oracle, see progress log)
-- [ ] **Ksenia:** sign up (card check, no charge); region with ARM capacity. Create a VM: **Ampere A1 (arm64)**, Ubuntu 24.04, 1–2 OCPU / 6–12 GB (within Always Free). Fallback: AMD micro (then build the image with `--platform linux/amd64`, or build on the VM).
+- [x] ~~Oracle~~ **GCP**: **Ksenia:** sign up (card check, no charge); region with ARM capacity. Create a VM: **Ampere A1 (arm64)**, Ubuntu 24.04, 1–2 OCPU / 6–12 GB (within Always Free). Fallback: AMD micro (then build the image with `--platform linux/amd64`, or build on the VM).
 - [x] SSH key login only; `apt upgrade`; unattended-upgrades on.
 - [x] Install Docker Engine + compose plugin; install Tailscale, join the tailnet, enable Funnel for this node.
-- [ ] Firewall: VCN security list + host firewall allow **only SSH** (or nothing, with SSH via Tailscale). Funnel needs no inbound port.
+- [x] Firewall: VCN security list + host firewall allow **only SSH** (or nothing, with SSH via Tailscale). Funnel needs no inbound port.
 - [x] Repo: `git clone` the fork on the VM (public repo, no secrets in it).
 - [x] **Ksenia:** new `deploy/.env` on the VM (`openssl rand -hex 32`).
 - [x] **Ksenia:** copy Garmin tokens from the Mac to the VM (log in locally; Garmin may block datacenter logins): `scp -r ~/.garminconnect vm:` then the Phase 1.5 volume-copy command on the VM, then delete the copied folder on the VM.
 - [x] `docker compose -f deploy/compose.yaml up -d --build`; check logs, `/readyz`.
 - [x] `tailscale funnel --bg 8000` on the VM → new public URL.
-- [ ] Switch the claude.ai connector to the VM URL (remove + re-add: auth can't be edited) with the VM token. Turn off the Mac's Funnel.
+- [x] Switch the claude.ai connector to the VM URL (remove + re-add: auth can't be edited) with the VM token. Turn off the Mac's Funnel.
 - [x] Reboot test: `sudo reboot` → container and Funnel come back (`restart: unless-stopped`, `--bg` is persistent).
 
 ### 3.x Wrap up
-- [ ] Ops notes in `AGENTS.md` (how to update the VM: `git pull` + `compose up -d --build`; where tokens are).
+- [x] Ops notes in `AGENTS.md` (how to update the VM: `git pull` + `compose up -d --build`; where tokens are).
 - [ ] Progress log, master plan status, `AGENTS.md` Status; commit; PR.
 
 ## Exit criteria

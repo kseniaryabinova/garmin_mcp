@@ -38,6 +38,7 @@ Keep the image's Python (3.12) and `.python-version` in step.
 **Status: ✅ done 2026-12-07.** `deploy/Dockerfile` + `deploy/compose.yaml` (non-root, `uv.lock`, loopback port, `garmin-tokens` volume, compose refuses to start without `GARMIN_MCP_HTTP_TOKEN`). Inspector over HTTP with the bearer header: 27 tools, created and deleted a `TEST ` workout; tokens survive a restart. Note: without the token the server would start **open** (warning only), so the compose guard matters for hosting too.
 
 ## Phase 2 — Access protection · ~1 evening
+**Status: ✅ done 2026-12-07.** Commit-guard hook (Claude PreToolUse + git pre-commit), exposure check passed.
 → Detailed plan (Phases 2 + 3 together): `claude_plans/phase-2-3-public-https.md`
 The server has a built-in bearer token (`GARMIN_MCP_HTTP_TOKEN`, constant-time check; `/healthz` and `/readyz` stay open).
 1. ✅ Verified 2026-12-06: the connector dialog supports **API key → Send as "Authorization: Bearer"** (enter the token alone), or a raw request header (enter `Bearer <token>`; Claude adds no prefix). Max 4 headers; header names must be approved by Anthropic; auth can't be edited later (remove and re-add). Requests come from Anthropic's cloud → server must be public HTTPS on port 443. Streamable HTTP is the default (`/sse` URLs switch to SSE).
@@ -50,6 +51,7 @@ The server has a built-in bearer token (`GARMIN_MCP_HTTP_TOKEN`, constant-time c
 **Agentic practice:** a Claude Code hook that blocks committing `.env` / token files (same rule stated in `AGENTS.md`).
 
 ## Phase 3 — Hosting · ~1 evening (+ Oracle signup friction)
+**Status: ✅ done 2026-12-07.** Oracle signup refused → **GCP free-tier e2-micro** + Tailscale Funnel at `https://garmin-mcp.taila84488.ts.net/`; reboot-tested; only browser-SSH range open. Check Billing → Reports for IPv4 charges.
 1. Oracle Cloud Always Free VM (ARM Ampere A1 or AMD micro), Ubuntu, Docker.
    Fallback: a home machine that never sleeps / Raspberry Pi.
 2. Copy Garmin tokens from laptop to server (log in locally — Garmin may challenge logins from datacenter IPs).
