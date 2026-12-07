@@ -34,3 +34,7 @@ build/
 docs/
 playground/
 scratch/
+
+# .env files in any folder (e.g. deploy/.env with the HTTP bearer token)
+**/.env
+**/.env.*
