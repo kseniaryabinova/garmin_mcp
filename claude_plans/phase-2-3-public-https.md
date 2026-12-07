@@ -11,6 +11,7 @@ Phase 2's main decision (auth) is already made and done: the built-in bearer tok
 ## Progress log
 - **2026-12-07** — Plan written. Checked: the MCP SDK (mcp 1.28.1) turns on DNS-rebinding protection (a `Host` header allowlist of `127.0.0.1`/`localhost`) only when the server binds a loopback address. The container binds `0.0.0.0`, so requests with `Host: <name>.ts.net` pass. Don't run the server natively with `GARMIN_MCP_HOST=127.0.0.1` behind Funnel: it would answer 421 "Invalid Host header".
 - **2026-12-07** — **2.1 done.** `.claude/hooks/block-secrets.sh` (PreToolUse on Bash + git pre-commit via `.githooks/`). Tested: 10 sample commands (secrets blocked, `.env.example` and normal adds allowed); a dummy `deploy/.env.test-hook` was blocked by the Claude hook on `git add -A` and by the git hook on `git commit`; dummy removed. Gotcha: the Claude hook reads the whole command text, so a heredoc containing `git add <secret>` lines is blocked too (harmless; write such test files with the Write tool). **2.2 done:** logs show the bearer-token line; `/.well-known/*`, `/register`, `/authorize`, `/token`, `POST /mcp` all 401 without the token; `/healthz`, `/readyz` 200; access logs = IP + path only → keep. Next: 3a (Ksenia installs Tailscale).
+- **2026-12-07** — **3a: Funnel up** at `https://ksenia.taila84488.ts.net/` → `127.0.0.1:8000` (`tailscale funnel --bg 8000`; the first run printed an admin-console link to enable Funnel for the tailnet). Checked through the public URL: valid Let's Encrypt cert for `ksenia.taila84488.ts.net`, `/healthz` `ok`, `/readyz` 200, `POST /mcp` and `/.well-known/*` 401 without the token. The very first request timed out (000) while the cert was being issued; fine on retry. Next: phone test on mobile data, then Phase 4 connector.
 
 ## Decisions
 | Topic | Decision | Why |
@@ -35,9 +36,9 @@ Phase 2's main decision (auth) is already made and done: the built-in bearer tok
 - [x] Decide on log noise: uvicorn access logs show client IP + path only, no headers → OK to keep.
 
 ### 3a Funnel on the Mac (temporary public endpoint)
-- [ ] **Ksenia:** install Tailscale (Mac App Store or `brew install --cask tailscale`), log in, and in the admin console enable **MagicDNS**, **HTTPS certificates** and the **Funnel** node attribute (tailnet policy file).
-- [ ] **Ksenia:** `tailscale funnel --bg 8000` → serves `https://<mac>.<tailnet>.ts.net/` → `http://127.0.0.1:8000`. Check with `tailscale funnel status`.
-- [ ] Claude (from the Mac, through the public URL): `/healthz` 200, `/readyz` 200, `POST /mcp` without a token → 401.
+- [x] **Ksenia:** install Tailscale (Mac App Store or `brew install --cask tailscale`), log in, and in the admin console enable **MagicDNS**, **HTTPS certificates** and the **Funnel** node attribute (tailnet policy file).
+- [x] **Ksenia:** `tailscale funnel --bg 8000` → serves `https://<mac>.<tailnet>.ts.net/` → `http://127.0.0.1:8000`. Check with `tailscale funnel status`.
+- [x] Claude (from the Mac, through the public URL): `/healthz` 200, `/readyz` 200, `POST /mcp` without a token → 401.
 - [ ] **Ksenia:** from another network (phone on mobile data): open `https://…/healthz` → `ok`.
 - [ ] Hand over to **Phase 4**: add the claude.ai connector with this URL (`…/mcp`), API key → "Authorization: Bearer". Test from the phone.
 - Limits: works only while the Mac is awake and Docker is running. Turn off with `tailscale funnel --bg 8000 off` (or `tailscale funnel reset`) when not testing.
