@@ -62,7 +62,8 @@ Note: Tailscale Funnel only serves ports 443, 8443 and 10000; with option B, Cad
 **Exit criteria:** Inspector from another network reaches the endpoint, with auth.
 
 ## Phase 4 — Connect Claude · ~30 min
-1. claude.ai → Settings → Connectors → add custom connector.
+**Status: steps 1 + 2 done 2026-12-07** (via the Mac Funnel URL): connector added on claude.ai web, "list my workouts" works on web and phone. Open: 1b, 3. Details: progress log in `claude_plans/phase-2-3-public-https.md`.
+1. claude.ai → Settings → Plugins → Connectors → Browse plugins → add custom connector.
 1b. Training-context instructions (moved up from Phase 5): HR zones (Z2 114–132), paces, equipment, preferred exercises with Garmin keys, today's date/weekday for relative dates, prefer scheduling over pushing. Cheap, and it makes short phone prompts work.
 2. Check that the connector shows up in the phone app (the docs don't say). Test from the phone app: "Tomorrow 40 min easy Z2", "Upper-body strength, 40 min".
 3. Verify on the watch.
@@ -98,7 +99,7 @@ Backlog from Phase 0 findings (details and order: `claude_plans/phase-0-findings
 - ~~Strength exercise names only stick if they match Garmin's keys → verify in Phase 0.~~ Confirmed (T4/T5): keys needed; lookup in the Phase 5 backlog.
 - ~~Builders lack pace/distance targets → raw `upload_workout` or a new builder.~~ Confirmed (T3): raw JSON works; builder in the Phase 5 backlog.
 - ~~claude.ai connector may not support custom headers~~ Checked 2026-12-06: it does (API key / request header).
-- Not covered by the docs: whether a connector added on claude.ai web also appears in the phone app → check in Phase 4.
+- ~~Not covered by the docs: whether a connector added on claude.ai web also appears in the phone app~~ Checked 2026-12-07: it does.
 - Garmin rate-limits logins (429 seen on 2026-11-29 for the mobile login); never retry logins in a loop.
 - Oracle may reclaim idle free VMs; ARM capacity sometimes unavailable at signup.
 - Garmin login rate limits / blocks from cloud IPs → authenticate locally.
