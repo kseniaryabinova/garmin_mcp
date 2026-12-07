@@ -63,7 +63,9 @@ Phase 2's main decision (auth) is already made and done: the built-in bearer tok
 
 ### 3.x Wrap up
 - [x] Ops notes in `AGENTS.md` (how to update the VM: `git pull` + `compose up -d --build`; where tokens are).
-- [ ] Progress log, master plan status, `AGENTS.md` Status; commit; PR.
+- [x] Progress log, master plan status, `AGENTS.md` Status; commit.
+- [ ] Push `phase-2`, PR, merge into `main`; then `git pull` on the VM (no rebuild needed: the VM image has no hook/docs changes, but keep the VM on `main`).
+- [ ] ~2026-12-10: GCP **Billing → Reports**: is the external IPv4 charged? If yes: pay ~$3.65/mo or move to a home machine.
 
 ## Exit criteria
 - From another network: `https://<host>.ts.net/healthz` → `ok`; `POST /mcp` without the token → 401; with the token (Inspector) → 27 tools.
