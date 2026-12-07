@@ -10,7 +10,9 @@ Personal fork of [Taxuspt/garmin_mcp](https://github.com/Taxuspt/garmin_mcp) (re
 
 **Purpose:** describe a workout in natural language in a Claude chat (including the phone app) -> Claude calls this MCP -> the workout is created in Garmin Connect -> it syncs to the watch (Forerunner). It is also a learning project for agentic coding.
 
-**Status:** Phase 0 (local spike, stdio MCP on the laptop) done 2026-12-06: test matrix T1–T8 passed, see `claude_plans/phase-0-findings.md`. Phase 1 (Docker + HTTP, branch `phase-1`) done 2026-12-07: the server runs in Docker on `localhost:8000/mcp` with the bearer token; tested with MCP Inspector, see `claude_plans/phase-1-docker-http.md`. Next: Phase 2/3 (public HTTPS hosting). Auth decided: built-in bearer token (claude.ai connectors support a static `Authorization` header). Later: auth, hosting, claude.ai custom connector.
+**Status (2026-12-07):**
+- **Done:** Phase 0 (local stdio spike, T1–T8, `claude_plans/phase-0-findings.md`). Phase 1 (Docker + streamable HTTP + bearer token, `claude_plans/phase-1-docker-http.md`). Phases 2 + 3 (commit-guard hook; public HTTPS via Tailscale Funnel; server on a **GCP free-tier e2-micro** at `https://garmin-mcp.taila84488.ts.net/mcp`, Oracle signup was refused; reboot-tested; firewall closed; `claude_plans/phase-2-3-public-https.md`). Phase 4 exit criteria: claude.ai connector works on web + phone, a workout requested from the phone reached the watch.
+- **Next:** (1) merge branch `phase-2` into `main` (push + PR pending), then `git pull` on the VM; (2) ~2026-12-10: GCP **Billing → Reports**, is the external IPv4 charged? (3) Phase 4 step 1b: training-context instructions (HR zones, paces, exercise keys); (4) Phase 5 backlog (master plan); Phase 6: Garmin token renewal ~2027-05.
 
 **Plans & progress:** `claude_plans/` (master plan, per-phase plans with progress logs, findings, reviews). Start of a session: read the master plan + current phase doc. End of a session: update the phase progress log and this Status line, then commit. See `claude_plans/README.md`.
 
@@ -33,9 +35,28 @@ curl -s localhost:8000/healthz; curl -s localhost:8000/readyz   # open probes; /
 - Garmin tokens live in the named volume `garmin-tokens` (writable, owned by uid 10001). The human copies them in once (command in `claude_plans/phase-1-docker-http.md`, step 1.5); agents never do.
 - MCP Inspector v2: add the server (Streamable HTTP, URL above), then set the header under the server card's **Settings → Custom Headers**, not in **Edit**. Without it the Inspector falls back to OAuth discovery and shows "Dynamic Client Registration rejected (HTTP 401)".
 
+### Production VM (GCP, Phase 3b)
+
+The live server runs on a Google Cloud free-tier **e2-micro** (`us-central1-c`, Ubuntu 24.04 x86_64, 1 GB RAM + 2 GB swap), reachable only through Tailscale: public URL `https://garmin-mcp.taila84488.ts.net/mcp` (Funnel → `127.0.0.1:8000`). The claude.ai connector points there with the **VM's own** `GARMIN_MCP_HTTP_TOKEN`. The Mac's container and Funnel are off.
+
+```bash
+ssh garmin-vm                                    # ~/.ssh/config alias, goes over the tailnet (public port 22 is closed)
+cd ~/garmin_mcp && git pull && docker compose -f deploy/compose.yaml up -d --build   # update (builds on the VM, ~2-3 min)
+docker compose -f deploy/compose.yaml logs -f
+sudo tailscale funnel status                     # Funnel is persistent (--bg), survives reboots
+curl -s https://garmin-mcp.taila84488.ts.net/readyz   # from anywhere; 503 = Garmin login failed
+```
+
+- The VM tracks `main`: merge first, then `git pull` there.
+- Secrets on the VM: `~/garmin_mcp/deploy/.env` (mode 600) and the `garmin-tokens` volume. Agents never read them. Copy the token to the clipboard (human): `ssh garmin-vm "grep '^GARMIN_MCP_HTTP_TOKEN=' ~/garmin_mcp/deploy/.env | cut -d= -f2-" | tr -d '\n' | pbcopy`.
+- Garmin tokens expired or refresh failed: re-run `garmin-mcp-auth` on the Mac (the VM never logs in with a password), then the human repeats the tar-over-ssh copy from `claude_plans/phase-2-3-public-https.md` (3b log) and restarts the container.
+- GCP firewall: only `default-allow-ssh` from `35.235.240.0/20` (Google's browser-SSH range, fallback if Tailscale breaks), ICMP, internal. RDP rule deleted. Tailscale node key expiry is disabled.
+- Free tier rules: one e2-micro in us-central1/us-east1/us-west1, `pd-standard` ≤ 30 GB, no snapshots, no Ops Agent.
+
 ### Safety rules (all agents)
 
 - Never read, print, copy or commit Garmin tokens (`~/.garminconnect`, `GARMINTOKENS`), `.env`, passwords or MFA codes. Authentication (`garmin-mcp-auth`) is always done by the human.
+- Commit guard: `.claude/hooks/block-secrets.sh` blocks `git add`/`git commit` of `.env`/`*.env`/`.env.*` (except `.env.example`), `.garminconnect*`, `garmin_tokens.json`, `oauth*_token.json`. It runs as a Claude Code `PreToolUse` hook (`.claude/settings.json`) and as a git `pre-commit` hook for any tool. Enable the git hook once per clone: `git config core.hooksPath .githooks`. Don't bypass it (`--no-verify`); fix the staging instead.
 - Write tools (`upload_workout`, `create_*_workout`, `schedule_*`, `delete_*`, `push_workout_to_device`) act on the real Garmin account: use them only when the user asks.
 - Prefix test workouts with `TEST ` and delete them when the test is done.
 - Run `uv run pytest tests/unit tests/integration` (mocked API, no credentials) before committing code changes. Don't run `tests/e2e` unless asked: it uses the real account.
