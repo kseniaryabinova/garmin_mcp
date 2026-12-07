@@ -1,0 +1,72 @@
+# Phase 2 + 3 — Access protection and public HTTPS (detailed plan)
+
+Part of the master plan: `claude_plans/implementation-plan.md`.
+**Goal:** the Phase 1 container is reachable from Anthropic's cloud at a public `https://…` URL on port 443, protected by the bearer token, so the claude.ai custom connector (Phase 4) can use it.
+**Branch:** `phase-2` (from `main`).
+**Effort:** 2a + 3a ~1 evening; 3b (Oracle VM) ~1 evening + signup time.
+
+## Why combine the phases
+Phase 2's main decision (auth) is already made and done: the built-in bearer token works and compose refuses to start without it (Phase 1). What is left of Phase 2 is small (a commit hook + an exposure check), and it only makes sense once something is public. So: 2 → 3a → 3b.
+
+## Progress log
+- **2026-12-07** — Plan written. Checked: the MCP SDK (mcp 1.28.1) turns on DNS-rebinding protection (a `Host` header allowlist of `127.0.0.1`/`localhost`) only when the server binds a loopback address. The container binds `0.0.0.0`, so requests with `Host: <name>.ts.net` pass. Don't run the server natively with `GARMIN_MCP_HOST=127.0.0.1` behind Funnel: it would answer 421 "Invalid Host header".
+
+## Decisions
+| Topic | Decision | Why |
+|---|---|---|
+| Order | **3a first: Funnel on the Mac**, then 3b: Oracle VM | Gets a public URL in minutes, so Phase 4 (connector + phone) can be tested before the VM exists. Oracle signup/ARM capacity may take days |
+| Public entry | Tailscale Funnel → `127.0.0.1:8000` on the host | Free HTTPS with a valid cert, no open router/VM ports; the compose port stays loopback-only |
+| Auth | Built-in bearer token (done in Phase 1) | The connector sends `Authorization: Bearer` |
+| Secret path (option B) | Not now | Only needed if the connector couldn't send headers; it can |
+| Token per host | A **new** `GARMIN_MCP_HTTP_TOKEN` on the VM (not the Mac's) | One leaked token doesn't open both |
+
+## Steps
+
+### 2.1 Commit guard hook (Claude Code agentic practice)
+- [ ] `.claude/hooks/block-secrets.sh` + a `PreToolUse` hook on `Bash` in `.claude/settings.json`: when the command is a `git commit` or `git add`, check the staged/added paths and **block** (exit 2 + message) if any matches `.env`, `*.env`, `deploy/.env`, `.garminconnect*`, `garmin_tokens.json`, `oauth*_token.json`. Allow `.env.example`.
+- [ ] Test: stage a dummy `deploy/.env.test-hook` → the hook blocks; `deploy/.env.example` → allowed; delete the dummy file.
+- [ ] Same rule in `AGENTS.md` (already there as text); mention the hook.
+- Optional, any tool: a git `pre-commit` hook with the same check (catches commits made outside Claude Code). Decide when doing 2.1.
+
+### 2.2 Exposure check (before going public)
+- [ ] Server logs show "HTTP requests must send 'Authorization: Bearer …'" (the token is set).
+- [ ] No `/.well-known/*` or `/register` endpoint answers without auth (seen in Phase 1: all 401).
+- [ ] Decide on log noise: uvicorn access logs show client IP + path only, no headers → OK to keep.
+
+### 3a Funnel on the Mac (temporary public endpoint)
+- [ ] **Ksenia:** install Tailscale (Mac App Store or `brew install --cask tailscale`), log in, and in the admin console enable **MagicDNS**, **HTTPS certificates** and the **Funnel** node attribute (tailnet policy file).
+- [ ] **Ksenia:** `tailscale funnel --bg 8000` → serves `https://<mac>.<tailnet>.ts.net/` → `http://127.0.0.1:8000`. Check with `tailscale funnel status`.
+- [ ] Claude (from the Mac, through the public URL): `/healthz` 200, `/readyz` 200, `POST /mcp` without a token → 401.
+- [ ] **Ksenia:** from another network (phone on mobile data): open `https://…/healthz` → `ok`.
+- [ ] Hand over to **Phase 4**: add the claude.ai connector with this URL (`…/mcp`), API key → "Authorization: Bearer". Test from the phone.
+- Limits: works only while the Mac is awake and Docker is running. Turn off with `tailscale funnel --bg 8000 off` (or `tailscale funnel reset`) when not testing.
+
+### 3b Oracle Cloud Always Free VM (permanent)
+- [ ] **Ksenia:** sign up (card check, no charge); region with ARM capacity. Create a VM: **Ampere A1 (arm64)**, Ubuntu 24.04, 1–2 OCPU / 6–12 GB (within Always Free). Fallback: AMD micro (then build the image with `--platform linux/amd64`, or build on the VM).
+- [ ] SSH key login only; `apt upgrade`; unattended-upgrades on.
+- [ ] Install Docker Engine + compose plugin; install Tailscale, join the tailnet, enable Funnel for this node.
+- [ ] Firewall: VCN security list + host firewall allow **only SSH** (or nothing, with SSH via Tailscale). Funnel needs no inbound port.
+- [ ] Repo: `git clone` the fork on the VM (public repo, no secrets in it).
+- [ ] **Ksenia:** new `deploy/.env` on the VM (`openssl rand -hex 32`).
+- [ ] **Ksenia:** copy Garmin tokens from the Mac to the VM (log in locally; Garmin may block datacenter logins): `scp -r ~/.garminconnect vm:` then the Phase 1.5 volume-copy command on the VM, then delete the copied folder on the VM.
+- [ ] `docker compose -f deploy/compose.yaml up -d --build`; check logs, `/readyz`.
+- [ ] `tailscale funnel --bg 8000` on the VM → new public URL.
+- [ ] Switch the claude.ai connector to the VM URL (remove + re-add: auth can't be edited) with the VM token. Turn off the Mac's Funnel.
+- [ ] Reboot test: `sudo reboot` → container and Funnel come back (`restart: unless-stopped`, `--bg` is persistent).
+
+### 3.x Wrap up
+- [ ] Ops notes in `AGENTS.md` (how to update the VM: `git pull` + `compose up -d --build`; where tokens are).
+- [ ] Progress log, master plan status, `AGENTS.md` Status; commit; PR.
+
+## Exit criteria
+- From another network: `https://<host>.ts.net/healthz` → `ok`; `POST /mcp` without the token → 401; with the token (Inspector) → 27 tools.
+- The hook blocks committing `.env`/token files.
+- VM: survives a reboot; only SSH (or nothing) open inbound; tokens only in the volume.
+
+## Risks / gotchas
+- **Host header:** keep the container binding `0.0.0.0` (see the progress log). A native server on `127.0.0.1` behind Funnel → 421.
+- **Login from a datacenter IP:** the VM only refreshes tokens, it never logs in with a password. If a refresh fails, re-run `garmin-mcp-auth` on the Mac and copy the tokens again. Never loop restarts on a login failure.
+- **Oracle reclaims idle Always Free VMs** (low CPU/network over 7 days). Our load is tiny; upgrading the account to Pay-As-You-Go (still free within limits) avoids reclaiming. Decide at signup.
+- **Funnel ports:** only 443, 8443, 10000 are public; the connector needs 443 → use the default.
+- **Public URL = public attack surface:** the bearer token is the only lock. Keep it long (32 random bytes), never in chat, logs or git; rotate it by editing `deploy/.env` + `compose up -d` + re-adding the connector.
+- **Mac Funnel (3a)** stops when the Mac sleeps; it is for testing, not for daily use.
